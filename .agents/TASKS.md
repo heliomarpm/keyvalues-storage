@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 19/19 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** em desenvolvimento | **Progresso:** 23/26 (88%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -19,7 +19,20 @@
 
 ### Média Prioridade
 
-(nenhuma)
+- [ ] **T-024 · P2 · Implementar migrações versionadas de dados (`schemaVersion` e `migrations`)**
+  - Origem: manual | Dep.: T-021
+  - Ref: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts)
+  - DoD: migrações sequenciais executadas ao carregar/inicializar quando a versão salva for menor que `schemaVersion`, com testes de upgrade multi-versão.
+
+- [ ] **T-025 · P2 · Implementar hooks universais de transformação (`beforeSave` e `afterLoad`)**
+  - Origem: manual | Dep.: T-008
+  - Ref: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts)
+  - DoD: hooks opcionais permitem transformar dados antes de salvar e após carregar (ex.: criptografia/compressão) em todas as engines sem dependências extras.
+
+- [ ] **T-026 · P2 · Adicionar validação de empacotamento e `exports` no CI com `publint`**
+  - Origem: manual | Dep.: T-007
+  - Ref: [package.json](../package.json), [0.test.yml](../.github/workflows/0.test.yml)
+  - DoD: `publint` executado após `npm run build` no CI validando dual ESM/CJS e condição `browser` sem erros.
 
 ### Baixa Prioridade
 
@@ -30,15 +43,24 @@
 > Ideias embrionárias sem escopo fechado (fora da contagem de progresso e sem ID `T-NNN` até promoção).
 
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
-- **Operações em lote (`batch(fn)` / `merge(partial)`)**: executar múltiplas alterações com 1 leitura + 1 escrita atômica dentro da `writeQueue` *(origem: manual)*.
-- **Tipagem por schema genérico (`new KeyValues<AppConfig>()`)**: autocomplete de `keyPath` via *template literal types* e suporte a `defaults` / `get(keyPath, defaultValue)` *(origem: manual)*.
-- **Método `getOrSet(keyPath, factory)`**: encapsular leitura com criação atômica dentro da `writeQueue` *(origem: manual)*.
-- **Assinatura reativa de mudanças (`onChange(keyPath, cb)` / `subscribe`)**: notificar alterações com função de cleanup para Electron, Tauri e Web *(origem: manual)*.
-- **Migrações versionadas (`version` + `migrations`)**: evoluir schemas locais sem quebrar usuários existentes *(origem: manual)*.
-- **Hooks opcionais `serialize` / `deserialize`**: permitir criptografia (`node:crypto` / Web Crypto) ou compressão sem dependências extras *(origem: manual)*.
-- **Validação automática de `exports` e tipos empacotados no CI (`publint` / `@arethetypeswrong/cli`)**: validar dual ESM/CJS, condição `browser` e `NodeNext` em `.github/workflows/0.test.yml` *(origem: manual)*.
 
 ## Concluídas recentemente
+
+- [x] **T-023 · P2 · Implementar assinatura reativa de mudanças (`onChange` com unsubscribe)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [getOrSetAndWatch.test.ts](../test/getOrSetAndWatch.test.ts)
+  - Evidência: `onChange` por `keyPath` e raiz, emissão apenas em mudanças reais e cleanup via unsubscribe; 132/132 testes passaram.
+
+- [x] **T-022 · P1 · Implementar `getOrSet` e `getOrSetSync` com execução atômica na `writeQueue`** (2026-12-30)
+  - Arquivos: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [getOrSetAndWatch.test.ts](../test/getOrSetAndWatch.test.ts)
+  - Evidência: factory executada 1x mesmo sob `Promise.all` concorrente; 132/132 testes passaram.
+
+- [x] **T-021 · P1 · Adicionar tipagem por schema genérico (`KeyValues<Schema>`), `defaults` e `get(keyPath, defaultValue)`** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [keyvalues.ts](../src/core/keyvalues.ts), [browser.ts](../src/browser.ts), [defaultsAndTypes.test.ts](../test/defaultsAndTypes.test.ts)
+  - Evidência: commit `b7098c9`, 129/129 testes (incluindo `expectTypeOf`).
+
+- [x] **T-020 · P1 · Implementar operações em lote (`batch`/`batchSync` e `merge`/`mergeSync`)** (2026-12-30)
+  - Arquivos: [pathAccess.ts](../src/core/utils/pathAccess.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [batchAndMerge.test.ts](../test/batchAndMerge.test.ts)
+  - Evidência: commit `d908d9a`, 126/126 testes (1 load + 1 save verificados via spy).
 
 - [x] **T-019 · P3 · Escrever guia de migração v1 -> v2 e reavaliar remoção de `file()` na v3.0** (2026-12-30)
   - Arquivos: [README.md](../README.md)
