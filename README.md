@@ -19,37 +19,37 @@
 
 ## 📚 About
 
-`KeyValues Storage` is a lightweight, file-based utility for managing key-value pairs using JSON. It offers intuitive methods for reading, writing, checking, and deleting values — all with support for both synchronous and asynchronous operations.
+`KeyValues Storage` is a lightweight, extensible library for managing key-value pairs across multiple storage engines (local JSON file, IndexedDB, WebStorage, in-memory, SQLite, and Redis). It offers an intuitive API for reading, writing, checking, and deleting values — with support for both synchronous and asynchronous operations.
 
 ## ❓When Should You Use This Library?
 
 You should consider using KeyValues Storage when you need:
 
 1. ✅ A simple and lightweight key-value store without the overhead of a full database.
-2. 🗂️ To persist configuration or state in local .json files.
+2. 🗂️ To persist configuration or state in local `.json` files (Node.js/Desktop), `IndexedDB`/`localStorage`/`sessionStorage` (Browser), in-memory, `SQLite`, or `Redis`.
 3. 🚀 Quick read/write operations for small or medium-sized data.
-4. 🧩 Nested object support with dot notation access ('user.profile.name').
-5. 🧪 Built-in support for both synchronous and asynchronous APIs. 
-6. 🛡️ Safe and atomic writes to prevent file corruption.
+4. 🧩 Nested object support with dot notation (`'user.profile.name'`), arrays, and indices (`'items[0].name'`).
+5. 🧪 Built-in support for both synchronous and asynchronous APIs (when supported by the engine).
+6. 🛡️ Safe and atomic writes on Node.js to prevent file corruption.
 7. 📦 Minimal dependencies (only `write-file-atomic` for Node.js atomic writes; zero dependencies in browser bundles).
 
 ### 💡 It's a great fit for:
 
 - Desktop apps (Electron, Tauri, etc.)
+- Web apps (IndexedDB, `localStorage`, and `sessionStorage`)
 - Low-traffic web servers or services
 - Caching user preferences
-- Storing app metadata
-- Configuration files
-- Testing and development tools
-- CLI Tools
+- Storing app metadata and configuration files
+- Testing, development, and CLI tools
 
 ## 🚀 Main Features
 
-- Manage key-value pairs in a persistent JSON file
-- Support for nested key paths
-- Multiple instances with different file names
-- Sync and async methods
-- Atomic writes and optional formatting
+- Manage key-value pairs with pluggable storage engines
+- Nested key paths with prototype pollution protection (`__proto__`, `constructor`, `prototype`)
+- Multiple instances with independent files, keys, or databases
+- Sync and async methods with an internal write queue to prevent lost updates
+- Atomic writes and optional JSON formatting on Node.js
+- Dual ESM/CJS packaging with tree-shaking and isolated Node.js imports for web bundlers
 
 ## 🔧 Usage
 
@@ -67,6 +67,7 @@ yarn add @heliomarpm/kvs
 // Default options
 {
   atomicSave: true,
+  dir: 'localdb',
   fileName: 'keyvalues.json',
   prettify: false,
   numSpaces: 2
@@ -77,9 +78,9 @@ yarn add @heliomarpm/kvs
 import { KeyValues } from '@heliomarpm/kvs';
 
 // Create a new instance of KeyValues with or without custom options
-const kvs = new KeyValues()
-//or 
-const kvs = new KeyValues({ fileName: 'config.json',  prettify: true });
+const kvs = new KeyValues();
+// or with custom options:
+// const kvs = new KeyValues({ fileName: 'config.json', prettify: true });
 
 const color =
 {
@@ -88,30 +89,30 @@ const color =
     "hex": "#003BE6",
     "rgb": [0, 179, 230]
   }
-}
+};
 
 // Set a key-value
 kvs.setSync(['settings', 'language'], "pt-Br");
-kvs.getSync(['settings', 'language'])	
+kvs.getSync(['settings', 'language']);
 // => 'pt-Br'
 
 // Set/Add a key settings
 kvs.setSync("settings.default", "en");
-kvs.getSync("settings")
+kvs.getSync("settings");
 // => { "language": "pt-Br", "default": "en" }
 
-kvs.getSync();	
+kvs.getSync();
 // => { "settings": { "language": "pt-Br", "default": "en" } }
 
 // replace key settings
 kvs.setSync("settings", { theme: "dark"});
-kvs.getSync("settings")
+kvs.getSync("settings");
 // => { "theme": "dark" }
 
 // Added a new key-value
 kvs.setSync("color", color);
 kvs.getSync();
-// => { "theme": "dark", "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
+// => { "settings": { "theme": "dark" }, "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
 // Replace all key-values
 kvs.setSync(color);
@@ -125,7 +126,7 @@ kvs.getSync();
 
 // Set a new key-values
 kvs.setSync("color", color);
-kvs.getSync();	
+kvs.getSync();
 // => { "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
 kvs.getSync("color.name")
@@ -155,10 +156,10 @@ const exists = await kvs.has("color.name");
 
 // Remove a key-value pair
 await kvs.unset("color.name");
-await kvs.get(); 
-// => { "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } }
+await kvs.get();
+// => { "color": { "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
-const exists = kvs.hasSync("color.name");
+const stillExists = kvs.hasSync("color.name");
 // => false
 
 kvs.unset().then(() => {
@@ -201,6 +202,7 @@ const web = new KeyValues({ engine: new WebStorageEngine({ storage: "local", key
 const sqlite = new KeyValues({ engine: new SQLiteStorageEngine({ filename: "localdb/app.sqlite" }) });
 
 // Redis (bring your own client: redis, ioredis, @upstash/redis)
+// const redisClient = createClient(); // e.g. from "redis" or "ioredis"
 const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClient, key: "app" }) });
 ```
 

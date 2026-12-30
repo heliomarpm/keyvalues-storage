@@ -75,8 +75,8 @@ import { KeyValues } from '@heliomarpm/kvs';
 
 // Cria uma instância com ou sem opções personalizadas
 const kvs = new KeyValues();
-// ou
-const kvs = new KeyValues({ fileName: 'config.json', prettify: true });
+// ou com opções personalizadas:
+// const kvs = new KeyValues({ fileName: 'config.json', prettify: true });
 
 const color = {
   name: "cerulean",
@@ -189,6 +189,7 @@ const web = new KeyValues({ engine: new WebStorageEngine({ storage: "local", key
 const sqlite = new KeyValues({ engine: new SQLiteStorageEngine({ filename: "localdb/app.sqlite" }) });
 
 // Redis (use seu cliente: redis, ioredis, @upstash/redis)
+// const redisClient = createClient(); // ex.: de "redis" ou "ioredis"
 const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClient, key: "app" }) });
 ```
 
