@@ -1,33 +1,23 @@
 <div id="top" align="center" style="text-align:center;">
-<h1>
-  <img src="./logo.png" alt="KeyValues Storage" width="128" />
-  <br> KeyValues Storage <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+  <p>🇺🇸 English | 🇧🇷 <a href="README.pt-Br.md">Português</a></p>
 
-  [![DeepScan grade][url-deepscan-badge]][url-deepscan]
-  [![CodeFactor][url-codefactor-badge]][url-codefactor]
-  [![Test][url-test-badge]][url-test]
-  [![Coverage][url-coverage-badge]][url-coverage-report]
+  <img src="https://raw.githubusercontent.com/heliomarpm/keyvalues-storage/main/logo.png" alt="KeyValues Storage" width="128" />
+  <h1>
+    KeyValues Storage <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+  </h1>
 
-  [![NPM version][url-npm-badge]][url-npm]
-  [![Downloads][url-downloads-badge]][url-downloads]
-  
-</h1>
+[![CodeFactor][url-codefactor-badge]][url-codefactor]
+[![Test][url-test-badge]][url-test]
+[![Coverage][url-coverage-badge]][url-coverage-report]
+[![License][url-license-badge]][url-license]
 
-<div class="badges">
-
-  [![PayPal][url-paypal-badge]][url-paypal]
-  [![Ko-fi][url-kofi-badge]][url-kofi]
-  [![Liberapay][url-liberapay-badge]][url-liberapay]
-  [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
-  
-</div>
 </div>
 
 <!-- ![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash) -->
 <!-- ![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic) -->
 <!-- ![jest](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/dev/jest) -->
 
-## 📚 Summary
+## 📚 About
 
 `KeyValues Storage` is a lightweight, file-based utility for managing key-value pairs using JSON. It offers intuitive methods for reading, writing, checking, and deleting values — all with support for both synchronous and asynchronous operations.
 
@@ -182,81 +172,71 @@ See the [API documentation](https://heliomarpm.github.io/keyvalues-storage) for 
 
 ### 🧪 Methods
 
-| Method | Description |
-|--------|-----------|
- `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options.
- `file(): string` | Returns the path to the JSON file.
- `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options.
- `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously.
- `hasSync(keyPath): boolean` | Checks if a key path exists synchronously.
- `get<T>(keyPath?): Promise<T>` | Gets the value at a specific key path asynchronously.
- `getSync<T>(keyPath?): T` | Gets the value at a specific key path synchronously.
- `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously.
- `setSync<T>(...args): void` | Sets a value at a specific key path synchronously.
- `unset(keyPath?): Promise<void>` | Removes a key-value pair at a specific key path asynchronously.
- `unsetSync(keyPath?): void` |Removes a key-value pair at a specific key path synchronously.
-
+| Method | Description
+| --- | ---
+| `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options
+| `file(): string` | Returns the path to the JSON file
+| `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options
+| `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously
+| `hasSync(keyPath): boolean` | Checks if a key path exists synchronously
+| `get<T>(keyPath?): Promise<T>` | Gets the value at a specific key path asynchronously
+| `getSync<T>(keyPath?): T` | Gets the value at a specific key path synchronously
+| `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously
+| `setSync<T>(...args): void` | Sets a value at a specific key path synchronously
+| `unset(keyPath?): Promise<void>` | Removes a key-value pair at a specific key path asynchronously
+| `unsetSync(keyPath?): void` | Removes a key-value pair at a specific key path synchronously
 
 ## 📦 Project Scripts
 
-* `npm run check` — runs formatter, linter and import sorting to the requested files
-* `npm run format` — run the formatter on a set of files
-* `npm run lint` — run various checks on a set of files
-* `npm run test` — run unit tests
-* `npm run test:c` — run unit tests with coverage
-* `npm run commit` - run conventional commits check
-* `npm run release:test` — dry run semantic release 
-* `npm run build` — build library
-
+- `npm run check` — runs formatter, linter and import sorting to the requested files
+- `npm run format` — run the formatter on a set of files
+- `npm run lint` — run various checks on a set of files
+- `npm run test` — run unit tests
+- `npm run test:c` — run unit tests with coverage
+- `npm run commit` - run conventional commits check
+- `npm run release:test` — dry run semantic release
+- `npm run build` — build library
 
 ## 📦 Dependencies
 
-- [![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash)](https://lodash.com) Utility functions for working with objects and arrays. 
+- [![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash)](https://lodash.com) Utility functions for working with objects and arrays.
 - [![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic)](https://github.com/npm/write-file-atomic) Ensures file writes are safe and atomic.
 
+## 📚 Documentation
 
-## 🤝 Contributing
+- 🤝 **[Contributing](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CONTRIBUTING.md)** — Conventional Commits and test suite.
+- 📜 **[Code of Conduct](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CODE_OF_CONDUCT.md)** — Community guidelines.
 
-We welcome contributions! Please read:
+---
 
-- [Code of Conduct](docs/CODE_OF_CONDUCT.md)
-- [Contributing Guide](docs/CONTRIBUTING.md)
+## 🤝 Contributing and Support
 
-Thank you to everyone who has already contributed to the project!
+Contributions are welcome in many forms:
 
-<a href="https://github.com/heliomarpm/keyvalues-storage/graphs/contributors" target="_blank">
-  <img src="https://contrib.nn.ci/api?repo=heliomarpm/keyvalues-storage&no_bot=true" />
-</a>
+- ⭐ Star the repository
+- 🐞 Report bugs
+- 💡 Suggest features or improvements
+- 🧾 Improve documentation
+- 📢 Share the project
 
-###### Made with [contrib.nn](https://contrib.nn.ci/?repo=heliomarpm/keyvalues-storage).
+_Thank you to everyone who has contributed:_
 
+[![Contributors](https://contrib.rocks/image?repo=heliomarpm/keyvalues-storage)](https://github.com/heliomarpm/keyvalues-storage/graphs/contributors)
 
-### ❤️ Support this project
+## 💵 Support the Project
 
-If this project helped you in any way, there are several ways to contribute. \
-Help us maintain and improve this template:
+If `CodeLens AI` helps you, consider supporting its development:
 
-⭐ Starring the repository \
-🐞 Reporting bugs \
-💡 Suggest features \
-🧾 Improving the documentation \
-📢 Share with others
-
-💵 Supporting via GitHub Sponsors, Ko-fi, Paypal or Liberapay, you decide. 😉
-
-<div class="badges">
-
-  [![PayPal][url-paypal-badge]][url-paypal]
-  [![Ko-fi][url-kofi-badge]][url-kofi]
-  [![Liberapay][url-liberapay-badge]][url-liberapay]
-  [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
-
-</div>
-
+[![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
+[![PayPal][url-paypal-badge]][url-paypal]
+[![Ko-fi][url-kofi-badge]][url-kofi]
+[![Liberapay][url-liberapay-badge]][url-liberapay]
 
 ## 📝 License
 
-[MIT © Heliomar P. Marques](LICENSE)  <a href="#top">🔝</a>
+Distributed under the [MIT License](https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+
+Feel free to use, customize, and extend these features in your own development environments.
 
 ----
 <!-- Sponsor badges -->
@@ -286,9 +266,13 @@ Help us maintain and improve this template:
 <!-- other badges -->
 [url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/kvs.svg
 [url-npm]: https://www.npmjs.com/package/@heliomarpm/kvs
-[url-downloads-badge]: https://img.shields.io/npm/dy/@heliomarpm/kvs.svg
+[url-downloads-badge]: https://img.shields.io/npm/dm/@heliomarpm/kvs.svg
 [url-downloads]: http://badge.fury.io/js/@heliomarpm/kvs.svg
 [url-deepscan-badge]: https://deepscan.io/api/teams/19612/projects/25344/branches/791226/badge/grade.svg
 [url-deepscan]: https://deepscan.io/dashboard#view=project&tid=19612&pid=25344&bid=791226
 [url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage/badge
 [url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage
+
+[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/typescript
+[url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
+[url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg

@@ -68,7 +68,7 @@ export default defineConfig({
 		],
 		footer: {
 			message: "Released under the MIT License",
-			copyright: "© 2025 <a href='https://navto.me/heliomarpm'>Heliomar P. Marques</a>",
+			copyright: "© 2023 <a href='https://navto.me/heliomarpm'>Heliomar P. Marques</a>",
 		},
 		lastUpdatedText: "Updated Date",
 	},
