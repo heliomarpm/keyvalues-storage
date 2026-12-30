@@ -131,9 +131,6 @@ export type RecordType<T extends ValueType> = Record<string, T>;
  */
 export type DictionaryType = { [key: string]: ValueType };
 
-/** @internal */
-type PrevDepth = [never, 0, 1, 2, 3, 4];
-
 /**
  * Generates valid dot-notation key paths from a schema object up to a bounded depth.
  *
@@ -143,7 +140,7 @@ export type SchemaPath<T, Depth extends number = 4> = [Depth] extends [never]
 	? never
 	: T extends Record<string, unknown>
 		? {
-				[K in keyof T & string]: T[K] extends Array<unknown> ? K : T[K] extends Record<string, unknown> ? K | `${K}.${SchemaPath<T[K], PrevDepth[Depth]>}` : K;
+				[K in keyof T & string]: T[K] extends Array<unknown> ? K : T[K] extends Record<string, unknown> ? K | `${K}.${SchemaPath<T[K], [never, 0, 1, 2, 3, 4][Depth]>}` : K;
 			}[keyof T & string]
 		: never;
 

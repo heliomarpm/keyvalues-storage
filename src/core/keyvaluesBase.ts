@@ -1,4 +1,4 @@
-import type { KeyPath, Options, PathValue, RecordType, SchemaPath, StorageEngine, ValueType } from "./types";
+import type { ChangeListener, KeyPath, Options, PathValue, RecordType, SchemaPath, StorageEngine, ValueType } from "./types";
 import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME } from "./utils/constants";
 import { deepMerge, getByPath, hasByPath, setByPath, unsetByPath } from "./utils/pathAccess";
 
@@ -48,6 +48,70 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @internal
 	 */
 	private writeQueue: Promise<void> = Promise.resolve();
+
+	/**
+	 * @internal
+	 */
+	private readonly listeners = new Map<string, Set<ChangeListener<ValueType>>>();
+
+	/**
+	 * @internal
+	 */
+	private readonly rootListeners = new Set<ChangeListener<Record<string, ValueType>>>();
+
+	/**
+	 * Normalizes a `KeyPath` into a stable string key for the listener registry.
+	 * @internal
+	 */
+	private toListenerKey(keyPath: KeyPath): string {
+		return Array.isArray(keyPath) ? keyPath.join(".") : keyPath;
+	}
+
+	/**
+	 * Compares two values for structural equality to avoid spurious change notifications.
+	 * @internal
+	 */
+	private isEqualValue(a: unknown, b: unknown): boolean {
+		if (Object.is(a, b)) {
+			return true;
+		}
+		if (a === undefined || b === undefined) {
+			return false;
+		}
+		return JSON.stringify(a) === JSON.stringify(b);
+	}
+
+	/**
+	 * Returns whether any root or key-path change listener is registered.
+	 * @internal
+	 */
+	private hasListeners(): boolean {
+		return this.rootListeners.size > 0 || this.listeners.size > 0;
+	}
+
+	/**
+	 * Notifies registered listeners whose watched value actually changed.
+	 * @internal
+	 */
+	private notifyChanges(previous: Record<string, ValueType>, next: Record<string, ValueType>): void {
+		if (this.rootListeners.size > 0 && !this.isEqualValue(previous, next)) {
+			const nextClone = structuredClone(next);
+			const prevClone = structuredClone(previous);
+			for (const listener of this.rootListeners) {
+				listener(nextClone, prevClone);
+			}
+		}
+
+		for (const [key, group] of this.listeners) {
+			const oldVal = getByPath<ValueType>(previous, key);
+			const newVal = getByPath<ValueType>(next, key);
+			if (!this.isEqualValue(oldVal, newVal)) {
+				for (const listener of group) {
+					listener(newVal, oldVal);
+				}
+			}
+		}
+	}
 
 	/**
 	 * Serializes asynchronous write operations to prevent lost updates.
@@ -215,16 +279,26 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 		return this.enqueueWrite(async () => {
 			if (args.length === 1) {
 				const [value] = args;
+				const next = value as Record<string, ValueType>;
+				const prev = this.hasListeners() ? await this.engine.load() : undefined;
 
-				return this.engine.save(value as Record<string, ValueType>);
+				await this.engine.save(next);
+				if (prev !== undefined) {
+					this.notifyChanges(prev, next);
+				}
+				return;
 			}
 
 			const [keyPath, value] = args;
 			const obj = await this.engine.load();
+			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 
 			setByPath(obj, keyPath, value);
 
-			return this.engine.save(obj);
+			await this.engine.save(obj);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, obj);
+			}
 		});
 	}
 
@@ -263,15 +337,24 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	setSync<T extends ValueType>(...args: [RecordType<T>] | [KeyPath, T]): void {
 		if (args.length === 1) {
 			const [value] = args;
+			const next = value as Record<string, ValueType>;
+			const prev = this.hasListeners() ? this.loadSyncOrThrow() : undefined;
 
-			this.saveSyncOrThrow(value as Record<string, ValueType>);
+			this.saveSyncOrThrow(next);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, next);
+			}
 		} else {
 			const [keyPath, value] = args;
 			const obj = this.loadSyncOrThrow();
+			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 
 			setByPath(obj, keyPath, value);
 
 			this.saveSyncOrThrow(obj);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, obj);
+			}
 		}
 	}
 
@@ -478,6 +561,9 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 
 			if (keyPath === undefined) {
 				await this.engine.save({});
+				if (this.hasListeners()) {
+					this.notifyChanges(obj, {});
+				}
 				return true;
 			}
 
@@ -485,8 +571,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 				return false;
 			}
 
+			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 			unsetByPath(obj, keyPath);
 			await this.engine.save(obj);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, obj);
+			}
 			return true;
 		});
 	}
@@ -531,6 +621,9 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 
 		if (keyPath === undefined) {
 			this.saveSyncOrThrow({});
+			if (this.hasListeners()) {
+				this.notifyChanges(obj, {});
+			}
 			return true;
 		}
 
@@ -538,8 +631,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 			return false;
 		}
 
+		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 		unsetByPath(obj, keyPath);
 		this.saveSyncOrThrow(obj);
+		if (prev !== undefined) {
+			this.notifyChanges(prev, obj);
+		}
 		return true;
 	}
 
@@ -562,8 +659,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	async merge(partial: Record<string, ValueType>): Promise<void> {
 		return this.enqueueWrite(async () => {
 			const obj = await this.engine.load();
+			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 			deepMerge(obj, partial);
-			return this.engine.save(obj);
+			await this.engine.save(obj);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, obj);
+			}
 		});
 	}
 
@@ -581,8 +682,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	mergeSync(partial: Record<string, ValueType>): void {
 		const obj = this.loadSyncOrThrow();
+		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 		deepMerge(obj, partial);
 		this.saveSyncOrThrow(obj);
+		if (prev !== undefined) {
+			this.notifyChanges(prev, obj);
+		}
 	}
 
 	/**
@@ -604,8 +709,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	async batch(updater: (draft: Record<string, ValueType>) => void | Promise<void>): Promise<void> {
 		return this.enqueueWrite(async () => {
 			const draft = await this.engine.load();
+			const prev = this.hasListeners() ? structuredClone(draft) : undefined;
 			await updater(draft);
-			return this.engine.save(draft);
+			await this.engine.save(draft);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, draft);
+			}
 		});
 	}
 
@@ -626,7 +735,143 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	batchSync(updater: (draft: Record<string, ValueType>) => void): void {
 		const draft = this.loadSyncOrThrow();
+		const prev = this.hasListeners() ? structuredClone(draft) : undefined;
 		updater(draft);
 		this.saveSyncOrThrow(draft);
+		if (prev !== undefined) {
+			this.notifyChanges(prev, draft);
+		}
+	}
+
+	/**
+	 * Returns the value at `keyPath` if it exists; otherwise computes it with `factory`,
+	 * persists it, and returns the computed value atomically inside the internal write queue.
+	 *
+	 * @typeParam T - Value type stored at `keyPath`.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param factory - Async or sync factory invoked only when `keyPath` is absent.
+	 * @returns A promise resolving to the existing or newly persisted value.
+	 * @example
+	 * ```ts
+	 * const id = await kvs.getOrSet("device.id", () => crypto.randomUUID());
+	 * ```
+	 *
+	 * @category Get Methods
+	 */
+	async getOrSet<T extends ValueType>(keyPath: KeyPath, factory: () => T | Promise<T>): Promise<T> {
+		return this.enqueueWrite(async () => {
+			const obj = await this.engine.load();
+			if (hasByPath(obj, keyPath)) {
+				return getByPath<T>(obj, keyPath) as T;
+			}
+
+			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
+			const value = await factory();
+			setByPath(obj, keyPath, value);
+			await this.engine.save(obj);
+			if (prev !== undefined) {
+				this.notifyChanges(prev, obj);
+			}
+			return value;
+		});
+	}
+
+	/**
+	 * Returns the value at `keyPath` synchronously if it exists; otherwise computes it with
+	 * `factory`, persists it, and returns it.
+	 *
+	 * @typeParam T - Value type stored at `keyPath`.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param factory - Synchronous factory invoked only when `keyPath` is absent.
+	 * @returns The existing or newly persisted value.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const id = kvs.getOrSetSync("device.id", () => crypto.randomUUID());
+	 * ```
+	 *
+	 * @category Get Methods
+	 */
+	getOrSetSync<T extends ValueType>(keyPath: KeyPath, factory: () => T): T {
+		const obj = this.loadSyncOrThrow();
+		if (hasByPath(obj, keyPath)) {
+			return getByPath<T>(obj, keyPath) as T;
+		}
+
+		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
+		const value = factory();
+		setByPath(obj, keyPath, value);
+		this.saveSyncOrThrow(obj);
+		if (prev !== undefined) {
+			this.notifyChanges(prev, obj);
+		}
+		return value;
+	}
+
+	/**
+	 * Subscribes to any change anywhere in the store.
+	 *
+	 * @param listener - Callback receiving `(newState, oldState)`.
+	 * @returns An unsubscribe function that stops future notifications.
+	 * @example
+	 * ```ts
+	 * const unsubscribe = kvs.onChange((next, prev) => console.log({ next, prev }));
+	 * unsubscribe();
+	 * ```
+	 *
+	 * @category Auxiliary Methods
+	 */
+	onChange(listener: ChangeListener<Record<string, ValueType>>): () => void;
+
+	/**
+	 * Subscribes to changes at a specific `keyPath`.
+	 *
+	 * @typeParam T - Expected value type at `keyPath`.
+	 * @param keyPath - Dot/bracket path string or array of key segments to observe.
+	 * @param listener - Callback receiving `(newValue, oldValue)`.
+	 * @returns An unsubscribe function that stops future notifications.
+	 * @example
+	 * ```ts
+	 * const unsubscribe = kvs.onChange<string>("ui.theme", (next, prev) => {
+	 * 	console.log(`Theme changed from ${prev} to ${next}`);
+	 * });
+	 * unsubscribe();
+	 * ```
+	 *
+	 * @category Auxiliary Methods
+	 */
+	onChange<T extends ValueType = ValueType>(keyPath: KeyPath, listener: ChangeListener<T>): () => void;
+
+	onChange<T extends ValueType = ValueType>(keyPathOrListener: KeyPath | ChangeListener<Record<string, ValueType>>, listener?: ChangeListener<T>): () => void {
+		if (typeof keyPathOrListener === "function") {
+			this.rootListeners.add(keyPathOrListener);
+			return () => {
+				this.rootListeners.delete(keyPathOrListener);
+			};
+		}
+
+		if (!listener) {
+			throw new Error("A change listener callback is required.");
+		}
+
+		const key = this.toListenerKey(keyPathOrListener);
+		let group = this.listeners.get(key);
+		if (!group) {
+			group = new Set();
+			this.listeners.set(key, group);
+		}
+		const typedListener = listener as ChangeListener<ValueType>;
+		group.add(typedListener);
+
+		return () => {
+			const currentGroup = this.listeners.get(key);
+			if (!currentGroup) {
+				return;
+			}
+			currentGroup.delete(typedListener);
+			if (currentGroup.size === 0) {
+				this.listeners.delete(key);
+			}
+		};
 	}
 }
