@@ -36,6 +36,18 @@
 - **Consequências:** releases consistentes e rastreáveis via Conventional Commits; depende de manutenção de `GITHUB_TOKEN`, `NPM_TOKEN` e do repositório externo `heliomarpm/reusable-workflows`.
 - **Origem:** `.github/workflows/`
 
+### D-06: Manter `write-file-atomic` isolada na `FileStorageEngine`
+- **Contexto:** avaliar substituição de `write-file-atomic@8.0.0` por escrita atômica nativa com `node:fs` (arquivo temporário + `fsync` + `rename`) conforme `T-013`.
+- **Decisão:** manter `write-file-atomic` como dependência isolada da `FileStorageEngine` (`@heliomarpm/kvs/node`).
+- **Consequências:** evita reimplementar retries contra `EPERM`/`EBUSY` no Windows (antivírus/indexadores), preservação de permissões (`mode`/`chown`) e limpeza de temporários na saída do processo. Com entrypoints separados via `tsdown`, `write-file-atomic` não entra no bundle de browser.
+- **Origem:** análise técnica de `T-013` (2026-12-30)
+
+### D-07: Remoção de `lodash` e empacotamento dual ESM/CJS com `tsdown`
+- **Contexto:** reduzir peso e superfície de segurança (prototype pollution) e preparar entrypoints isolados para Node, Browser e engines opcionais.
+- **Decisão:** substituir `lodash` pelo utilitário interno `src/core/utils/pathAccess.ts` (com bloqueio de `__proto__`, `constructor` e `prototype`) e migrar o build de `tsc` para `tsdown` (`target: "es2022"`, dual ESM/CJS e `.d.mts`/`.d.cts`).
+- **Consequências:** elimina `lodash` e `@types/lodash` do pacote, adiciona suporte nativo a ESM e CJS com `exports` condicionais e mantém `tsc --noEmit` como verificação de tipos (`npm run typecheck`).
+- **Origem:** commits `650fcad` e migration `tsdown` (2026-12-30)
+
 ## Notas da Equipe
 
 _Espaço reservado para anotações manuais da equipe. A skill não altera esta seção._

@@ -10,9 +10,9 @@ Biblioteca TypeScript (`@heliomarpm/kvs` v1.3.0) para persistência de pares cha
 | Componente | Tecnologia | Versão | Origem |
 | :--- | :--- | :--- | :--- |
 | Runtime | Node.js | `>=22` | [package.json](../package.json) (`engines`), workflows CI |
-| Linguagem | TypeScript | `^6.0.3` (target `ES6`, module `CommonJS`) | [tsconfig.json](../tsconfig.json), [package.json](../package.json) |
-| Utilitários | `lodash` | `^4.18.1` | [package.json](../package.json) |
-| Escrita atômica | `write-file-atomic` | `^8.0.0` | [package.json](../package.json) |
+| Linguagem | TypeScript | `^6.0.3` (target `ES2022`, typecheck via `tsc --noEmit`) | [tsconfig.json](../tsconfig.json), [package.json](../package.json) |
+| Empacotamento | `tsdown` | `^0.23.13` (dual ESM/CJS + `.d.mts`/`.d.cts`) | [tsdown.config.ts](../tsdown.config.ts), [package.json](../package.json) |
+| Escrita atômica | `write-file-atomic` | `^8.0.0` (isolada em `@heliomarpm/kvs/node`) | [package.json](../package.json), [DECISIONS.md](./DECISIONS.md) |
 | Testes e cobertura | `vitest` / `@vitest/coverage-v8` | `^5.1.2` | [package.json](../package.json), [vitest.config.mts](../vitest.config.mts) |
 | Lint e formatação | `@biomejs/biome` | `^2.6.12` | [package.json](../package.json), [biome.json](../biome.json) |
 | Documentação | `typedoc` / `vitepress` | `^0.28.20` / `^1.6.4` | [package.json](../package.json), [typedoc.json](../typedoc.json) |
@@ -20,12 +20,13 @@ Biblioteca TypeScript (`@heliomarpm/kvs` v1.3.0) para persistência de pares cha
 
 ## Comandos
 
-> Nota: `npm install`, `npm run check`, `npm run test:c` (89/89, 100% cobertura) e `npm run build` foram executados e passaram em 2026-12-30.
+> Nota: `npm run check`, `npm run typecheck`, `npm run test:c` (98/98, 99.53% cobertura) e `npm run build` (`tsdown`) foram executados e passaram em 2026-12-30.
 
 | Ação | Comando | Origem |
 | :--- | :--- | :--- |
 | Instalar dependências | `npm install` (CI usa `npm ci`) | [0.test.yml](../.github/workflows/0.test.yml) |
-| Build | `npm run build` (`tsc -p tsconfig.prod.json`, com `prebuild`: `rimraf dist`) | [package.json](../package.json) |
+| Build | `npm run build` (`tsdown`) | [package.json](../package.json) |
+| Typecheck | `npm run typecheck` (`tsc --noEmit`) | [package.json](../package.json) |
 | Testes | `npm run test` (`vitest --no-watch --reporter=verbose`) | [package.json](../package.json) |
 | Testes com cobertura | `npm run test:c` (`vitest --no-watch --coverage`) | [package.json](../package.json) |
 | Check (lint + format + imports) | `npm run check` (`biome check --write --files-ignore-unknown=true`) | [package.json](../package.json) |
