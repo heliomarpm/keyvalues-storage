@@ -2,85 +2,47 @@ name: Release
 on:
   workflow_run:
     workflows: ["Test"]
+    types: [completed]
     branches: [main]
-    types:
-      - completed
 
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - 'src/**'
-  #     - '.releaserc*'
-  #     - 'package.json'
-  #     - 'package-lock.json'
-  #     - '.github/workflows/2.release.yml'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Modo Dry-Run (não publica)"
+        type: boolean
+        default: false
+      strict-mode:
+        description: "Validar Conventional Commits rigorosamente"
+        type: boolean
+        default: true
 
-  # pull_request:
-  #   branches: [main]
-  #   types: [closed]
-  #   paths:
-  #     - 'src/**'
-  #     - '.releaserc*'
-  #     - 'package.json'
-  #     - 'package-lock.json'
-  #     - '.github/workflows/*release.yml'
+permissions:
+  contents: write # Permite criar e atualizar tags, commits, releases e pushes
+  issues: write # Permite ao semantic-release comentar em issues fechadas pela release
+  pull-requests: write # Permite ao semantic-release comentar nos PRs incluídos na release
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: ">=22"
+
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success'
-    # if: github.event.pull_request.merged == true
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      checks: write
-      statuses: write
+    name: "⚡ Release"
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    uses: heliomarpm/reusable-workflows/.github/workflows/cd-semantic-release.yml@main
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    with:
+      project-path: "."
+      semantic-release-dry-run: ${{ inputs.dry-run || false }}
+      strict-conventional-commits: ${{ inputs.strict-mode != false }}
+      changelog-title: |
+        # 📑 Changelog
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }} # Usa o commit exato do teste
-          # ref: main # força o checkout na branch main
-          fetch-depth: 0 # Crítico para o semantic-release analisar histórico
-          fetch-tags: true
+        Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20.x"
-          cache: "npm"
+        O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts # Evita scripts pós-install desnecessários
-
-      - name: Confirm current branch
-        run: git branch --show-current
-
-      - name: Debug commits
-        run: |
-          git log --oneline -n 10
-          echo "Current branch: $(git branch --show-current)"
-
-      # - name: Debug environment
-      #   run: |
-      #     echo "GITHUB_REF: $GITHUB_REF"
-      #     echo "GITHUB_HEAD_REF: $GITHUB_HEAD_REF"
-      #     echo "GITHUB_BASE_REF: $GITHUB_BASE_REF"
-      #     echo "GITHUB_SHA: $GITHUB_SHA"
-      #     git remote -v
-      #     git branch -a
-
-      # - name: Create GitHub token permissions
-      #   run: |
-      #     git config --global user.email "github-actions[bot]@users.noreply.github.com"
-      #     git config --global user.name "github-actions[bot]"
-
-      - name: Run Semantic Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # NPM_TOKEN: ${{ secrets.NPM_TOKEN }}  # Opcional: só se publicar no npm
-        run: npx semantic-release --debug
-
-      - name: Notify success
-        if: success()
-        run: echo "✅ Release completed successfully"
