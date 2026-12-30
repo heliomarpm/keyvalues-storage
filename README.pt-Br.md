@@ -6,10 +6,15 @@
     KeyValues Storage <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
   </h1>
 
-[![CodeFactor][url-codefactor-badge]][url-codefactor]
-[![Test][url-test-badge]][url-test]
-[![Coverage][url-coverage-badge]][url-coverage-report]
-[![License][url-license-badge]][url-license]
+  [![CodeFactor][url-codefactor-badge]][url-codefactor]
+  [![Test][url-test-badge]][url-test]
+  [![Coverage][url-coverage-badge]][url-coverage-report]
+  ![Stack][stack-badge]
+  [![License][url-license-badge]][url-license]
+
+  [![NPM Version][url-npm-badge]][url-npm]
+  [![Downloads][url-downloads-badge]][url-downloads]
+  [![Downloads][url-downloads-badge-m]][url-downloads]
 
 </div>
 
@@ -211,6 +216,56 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 | `setSync<T>(...args): void` | Grava todos os valores ou o valor no `keyPath` informado de forma síncrona |
 | `unset(keyPath?): Promise<boolean>` | Remove uma chave (ou todas quando omitido) de forma assíncrona |
 | `unsetSync(keyPath?): boolean` | Remove uma chave (ou todas quando omitido) de forma síncrona |
+| `merge(partial): Promise<void>` | Mescla profundamente um objeto parcial em 1 leitura/escrita assíncrona |
+| `mergeSync(partial): void` | Mescla profundamente um objeto parcial em 1 leitura/escrita síncrona |
+| `batch(updater): Promise<void>` | Aplica múltiplas mutações em um draft com 1 leitura/escrita assíncrona |
+| `batchSync(updater): void` | Aplica múltiplas mutações em um draft com 1 leitura/escrita síncrona |
+| `getOrSet<T>(keyPath, factory): Promise<T>` | Retorna o valor existente ou calcula, grava e retorna atomicamente |
+| `getOrSetSync<T>(keyPath, factory): T` | Equivalente síncrono de `getOrSet` |
+| `onChange(keyPath?, listener): () => void` | Assina alterações em um `keyPath` ou na raiz e retorna função de cancelamento |
+
+## ⚡ Recursos avançados
+
+```typescript
+import { KeyValues } from "@heliomarpm/kvs";
+
+type AppConfig = {
+  ui: { theme: "light" | "dark"; fontSize: number };
+  device: { id?: string };
+};
+
+const kvs = new KeyValues<AppConfig>({
+  defaults: { ui: { theme: "light", fontSize: 14 }, device: {} },
+  schemaVersion: 2,
+  migrations: {
+    2: (data) => {
+      data.migrated = true;
+    },
+  },
+  // Hooks opcionais de criptografia/compressão:
+  // beforeSave: (data) => encode(data),
+  // afterLoad: (data) => decode(data),
+});
+
+// 1 leitura + 1 escrita
+await kvs.merge({ ui: { theme: "dark" } });
+await kvs.batch((draft) => {
+  draft.lastRun = Date.now();
+});
+
+// Leitura tipada e fallback
+const theme = await kvs.get("ui.theme"); // "light" | "dark" | undefined
+const retries = await kvs.get("network.retries", 3); // number
+
+// Leitura com criação atômica
+const deviceId = await kvs.getOrSet("device.id", () => crypto.randomUUID());
+
+// Assinatura reativa de mudanças
+const unsubscribe = kvs.onChange<string>("ui.theme", (next, prev) => {
+  console.log(`Tema alterado: ${prev} -> ${next}`);
+});
+unsubscribe();
+```
 
 ## 🔄 Guia de Migração (v1.x → v2.0)
 
@@ -231,6 +286,7 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 - `npm run test:c` — executa testes com relatório de cobertura
 - `npm run commit` — executa assistente de Conventional Commits (`git-cz`)
 - `npm run build` — gera bundles duais ESM/CJS e `.d.mts`/`.d.cts` com `tsdown`
+- `npm run verify:pkg` — compila e valida os `exports` do pacote com `publint`
 - `npm run docs` — gera documentação da API com TypeDoc e VitePress
 
 ## 📦 Dependências
@@ -297,7 +353,9 @@ Distribuído sob a [Licença MIT](https://github.com/heliomarpm/keyvalues-storag
 <!-- other badges -->
 [url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/kvs.svg
 [url-npm]: https://www.npmjs.com/package/@heliomarpm/kvs
-[url-downloads-badge]: https://img.shields.io/npm/dm/@heliomarpm/kvs.svg
+[url-downloads-badge]: https://img.shields.io/npm/d18m/@heliomarpm/kvs.svg
+[url-downloads-badge-m]: https://img.shields.io/npm/dm/@heliomarpm/kvs.svg
+[url-downloads-badge-y]: https://img.shields.io/npm/dy/@heliomarpm/kvs.svg
 [url-downloads]: http://badge.fury.io/js/@heliomarpm/kvs.svg
 [url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage/badge
 [url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage

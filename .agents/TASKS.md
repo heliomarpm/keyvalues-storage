@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** em desenvolvimento | **Progresso:** 23/26 (88%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 26/26 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -19,20 +19,7 @@
 
 ### Média Prioridade
 
-- [ ] **T-024 · P2 · Implementar migrações versionadas de dados (`schemaVersion` e `migrations`)**
-  - Origem: manual | Dep.: T-021
-  - Ref: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts)
-  - DoD: migrações sequenciais executadas ao carregar/inicializar quando a versão salva for menor que `schemaVersion`, com testes de upgrade multi-versão.
-
-- [ ] **T-025 · P2 · Implementar hooks universais de transformação (`beforeSave` e `afterLoad`)**
-  - Origem: manual | Dep.: T-008
-  - Ref: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts)
-  - DoD: hooks opcionais permitem transformar dados antes de salvar e após carregar (ex.: criptografia/compressão) em todas as engines sem dependências extras.
-
-- [ ] **T-026 · P2 · Adicionar validação de empacotamento e `exports` no CI com `publint`**
-  - Origem: manual | Dep.: T-007
-  - Ref: [package.json](../package.json), [0.test.yml](../.github/workflows/0.test.yml)
-  - DoD: `publint` executado após `npm run build` no CI validando dual ESM/CJS e condição `browser` sem erros.
+(nenhuma)
 
 ### Baixa Prioridade
 
@@ -45,6 +32,18 @@
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
 
 ## Concluídas recentemente
+
+- [x] **T-026 · P2 · Adicionar validação de empacotamento e `exports` no CI com `publint`** (2026-12-30)
+  - Arquivos: [package.json](../package.json), [0.test.yml](../.github/workflows/0.test.yml)
+  - Evidência: script `npm run verify:pkg` adicionado e integrado ao CI; `npx publint` passou com exit `0` (0 erros).
+
+- [x] **T-025 · P2 · Implementar hooks universais de transformação (`beforeSave` e `afterLoad`)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [migrationsAndHooks.test.ts](../test/migrationsAndHooks.test.ts)
+  - Evidência: hooks async/sync testados e erro descritivo em hook async com método `*Sync()`; 136/136 testes passaram.
+
+- [x] **T-024 · P2 · Implementar migrações versionadas de dados (`schemaVersion` e `migrations`)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [migrationsAndHooks.test.ts](../test/migrationsAndHooks.test.ts)
+  - Evidência: migrações ordenadas e persistidas uma única vez por instância em async e sync; 136/136 testes passaram.
 
 - [x] **T-023 · P2 · Implementar assinatura reativa de mudanças (`onChange` com unsubscribe)** (2026-12-30)
   - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [getOrSetAndWatch.test.ts](../test/getOrSetAndWatch.test.ts)
