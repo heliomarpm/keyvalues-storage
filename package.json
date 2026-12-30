@@ -2,8 +2,32 @@
   "name": "@heliomarpm/kvs",
   "version": "1.3.0",
   "description": "A simple and robust KeyValues Storage's library",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.mts",
+        "default": "./dist/node.mjs"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    }
+  },
   "author": {
     "name": "Heliomar P. Marques",
     "email": "heliomarpm@proton.me",
@@ -47,8 +71,8 @@
     "test:c": "vitest --no-watch --coverage",
     "prepare": "husky && echo 'Hooks configurados!'",
     "commit": "git-cz",
-    "prebuild": "rimraf dist",
-    "build": "tsc -p tsconfig.prod.json",
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
     "predocs": "typedoc",
     "docs": "vitepress build .docs",
     "docs:dev": "npm run predocs && vitepress dev .docs",
@@ -70,6 +94,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "rimraf": "^6.1.7",
+    "tsdown": "^0.23.13",
     "typedoc": "^0.28.20",
     "typedoc-vitepress-theme": "^1.1.4",
     "typescript": "^6.0.3",
@@ -91,8 +116,16 @@
       "@commitlint/config-conventional"
     ],
     "rules": {
-      "header-max-length": [1, "always", 100],
-      "body-max-line-length": [1, "always", 100]
+      "header-max-length": [
+        1,
+        "always",
+        100
+      ],
+      "body-max-line-length": [
+        1,
+        "always",
+        100
+      ]
     }
   }
 }
