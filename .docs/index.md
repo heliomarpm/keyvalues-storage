@@ -5,7 +5,7 @@ layout: home
 hero:
   name: "KeyValues"
   text: "Storage"
-  tagline: A lightweight, file-based utility for managing key-value pairs using JSON. It offers intuitive methods for reading, writing, checking, and deleting values
+  tagline: Multi-engine key-value storage for Node.js and browsers (JSON, IndexedDB, WebStorage, Memory, SQLite, Redis)
   
   actions:
     - theme: brand
@@ -25,7 +25,7 @@ features:
     
   - icon: 
       src: https://static-production.npmjs.com/da3ab40fb0861d15c83854c29f5f2962.png
-    title: NPM Package`s
+    title: NPM Packages
     details: My packages are available on NPM
     link: https://www.npmjs.com/~heliomarpm
         

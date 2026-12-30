@@ -13,13 +13,36 @@ export {
 } from "./engines/web";
 
 /**
- * Browser entrypoint for `KeyValues`.
+ * Browser entrypoint for `KeyValues` (resolved automatically via the `browser` export condition).
+ *
  * Defaults to {@link IndexedDBStorageEngine} when `options.engine` is not provided,
- * and never imports Node.js built-ins (`node:fs`, `node:path`, `node:sqlite`) or `write-file-atomic`.
+ * and contains zero Node.js built-ins or `write-file-atomic` imports.
+ *
+ * @example
+ * ```ts
+ * import { KeyValues, WebStorageEngine } from "@heliomarpm/kvs";
+ *
+ * // Default browser engine: IndexedDB (async-only)
+ * const idbStore = new KeyValues({ dir: "my-app", fileName: "settings" });
+ * await idbStore.set("ui.theme", "dark");
+ * await idbStore.get("ui.theme"); //output: 'dark'
+ *
+ * // Optional synchronous engine: localStorage / sessionStorage
+ * const localStore = new KeyValues({
+ * 	engine: new WebStorageEngine({ storage: "local", key: "my-app" }),
+ * });
+ * localStore.setSync("lang", "pt-BR");
+ * ```
  *
  * @category Core
  */
 export class KeyValues extends KeyValuesBase {
+	/**
+	 * Creates a new browser `KeyValues` instance.
+	 *
+	 * @param options - Optional configuration overrides. Uses `options.dir` as the IndexedDB
+	 * database name and `options.fileName` as the record key when `options.engine` is omitted.
+	 */
 	constructor(options?: Partial<Options>) {
 		super(
 			options,

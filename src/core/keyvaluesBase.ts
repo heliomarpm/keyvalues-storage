@@ -22,9 +22,12 @@ function isEmptyKeyPath(keyPath: KeyPath): boolean {
 }
 
 /**
- * Runtime-agnostic base implementation of KeyValues storage.
- * Delegates persistence to a {@link StorageEngine} so it can run on Node.js,
- * browsers, edge workers, and tests without platform-specific imports.
+ * Runtime-agnostic base implementation of `KeyValues` storage.
+ *
+ * Delegates persistence to a {@link StorageEngine} so the same API works on
+ * Node.js, browsers, edge workers, and unit tests without platform-specific imports.
+ * Asynchronous writes (`set` and `unset`) are serialized through an internal promise
+ * queue to prevent lost updates within the same instance.
  *
  * @category Core
  */
@@ -82,7 +85,11 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Creates a KeyValues instance backed by `options.engine` or the provided default engine factory.
+	 * Creates a `KeyValuesBase` instance backed by `options.engine` or the provided default factory.
+	 *
+	 * @param options - Optional partial configuration merged with defaults.
+	 * @param defaultEngineFactory - Factory invoked when `options.engine` is not provided.
+	 * @throws {Error} When neither `options.engine` nor `defaultEngineFactory` is supplied.
 	 */
 	constructor(options?: Partial<Options>, defaultEngineFactory?: (options: Options) => StorageEngine) {
 		if (options) {
@@ -101,6 +108,13 @@ export class KeyValuesBase {
 	/**
 	 * Returns the backing storage location (file path, storage key, or database identifier).
 	 *
+	 * @returns The location reported by the active {@link StorageEngine}, or `""` if not provided.
+	 * @example
+	 * ```ts
+	 * kvs.location();
+	 * // => "localdb/keyvalues.json" (Node) | "indexeddb:keyvalues-storage/kvs/keyvalues.json" (Browser)
+	 * ```
+	 *
 	 * @category Auxiliary Methods
 	 */
 	location(): string {
@@ -111,6 +125,7 @@ export class KeyValuesBase {
 	 * Returns the backing storage location.
 	 *
 	 * @deprecated Use {@link location} instead. Scheduled for removal in v3.0.
+	 * @returns The same value as {@link location}.
 	 * @category Auxiliary Methods
 	 */
 	file(): string {
@@ -118,7 +133,12 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Resets the KeyValues Storage's configuration to defaults.
+	 * Resets configuration options to their default values and propagates them to the active engine.
+	 *
+	 * @example
+	 * ```ts
+	 * kvs.resetOptions();
+	 * ```
 	 *
 	 * @category Auxiliary Methods
 	 * @see {@link Options}
@@ -129,14 +149,33 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Sets all key values.
+	 * Replaces the entire store with the provided object asynchronously.
+	 *
+	 * @typeParam T - Value type stored in each top-level property.
+	 * @param obj - Complete key-value record to persist.
+	 * @returns A promise that resolves when the data has been saved.
+	 * @example
+	 * ```ts
+	 * await kvs.set({ theme: "dark", version: 2 });
+	 * ```
 	 *
 	 * @category Set Methods
 	 */
 	async set<T extends ValueType>(obj: RecordType<T>): Promise<void>;
 
 	/**
-	 * Sets the value at the given key path.
+	 * Sets a value at the specified nested key path asynchronously.
+	 *
+	 * @typeParam T - Type of the value being stored.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param value - Value to store at `keyPath`.
+	 * @returns A promise that resolves when the data has been saved.
+	 * @throws {Error} When `keyPath` contains forbidden segments (`__proto__`, `constructor`, `prototype`).
+	 * @example
+	 * ```ts
+	 * await kvs.set("color.name", "sapphire");
+	 * await kvs.set(["color", "hue"], "bluish");
+	 * ```
 	 *
 	 * @category Set Methods
 	 */
@@ -160,14 +199,32 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Sets all key values synchronously.
+	 * Replaces the entire store with the provided object synchronously.
+	 *
+	 * @typeParam T - Value type stored in each top-level property.
+	 * @param obj - Complete key-value record to persist.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * kvs.setSync({ theme: "dark" });
+	 * ```
 	 *
 	 * @category Set Methods
 	 */
 	setSync<T extends ValueType>(obj: RecordType<T>): void;
 
 	/**
-	 * Sets the value at the given key path synchronously.
+	 * Sets a value at the specified nested key path synchronously.
+	 *
+	 * @typeParam T - Type of the value being stored.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param value - Value to store at `keyPath`.
+	 * @throws {Error} When the active engine is async-only or `keyPath` contains forbidden segments.
+	 * @example
+	 * ```ts
+	 * kvs.setSync("color.name", "sapphire");
+	 * kvs.setSync(["color", "hue"], "bluish");
+	 * ```
 	 *
 	 * @category Set Methods
 	 */
@@ -189,14 +246,31 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Gets all key values.
+	 * Retrieves all stored key-value pairs asynchronously.
+	 *
+	 * @typeParam T - Expected root object type.
+	 * @returns A promise resolving to the full stored object.
+	 * @example
+	 * ```ts
+	 * const all = await kvs.get();
+	 * ```
 	 *
 	 * @category Get Methods
 	 */
 	async get<T extends ValueType = Record<string, ValueType>>(): Promise<T>;
 
 	/**
-	 * Gets the value at the given key path.
+	 * Retrieves the value at the specified key path asynchronously.
+	 *
+	 * @typeParam T - Expected value type at `keyPath`.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns A promise resolving to the value, or `undefined` if the path does not exist.
+	 * @example
+	 * ```ts
+	 * const name = await kvs.get<string>("color.name");
+	 * const rgb1 = await kvs.get<number>("color.code.rgb[1]");
+	 * const missing = await kvs.get("color.hue"); // => undefined
+	 * ```
 	 *
 	 * @category Get Methods
 	 */
@@ -211,14 +285,32 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Gets all key values synchronously.
+	 * Retrieves all stored key-value pairs synchronously.
+	 *
+	 * @typeParam T - Expected root object type.
+	 * @returns The full stored object.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const all = kvs.getSync();
+	 * ```
 	 *
 	 * @category Get Methods
 	 */
 	getSync<T extends ValueType = Record<string, ValueType>>(): T;
 
 	/**
-	 * Gets the value at the given key path synchronously.
+	 * Retrieves the value at the specified key path synchronously.
+	 *
+	 * @typeParam T - Expected value type at `keyPath`.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns The value, or `undefined` if the path does not exist.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const name = kvs.getSync<string>("color.name");
+	 * const missing = kvs.getSync(["color", "hue"]); // => undefined
+	 * ```
 	 *
 	 * @category Get Methods
 	 */
@@ -235,7 +327,14 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Checks if the given key path exists.
+	 * Checks whether the given key path exists asynchronously.
+	 *
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns A promise resolving to `true` if the key path exists as an own property, otherwise `false`.
+	 * @example
+	 * ```ts
+	 * const exists = await kvs.has("color.name");
+	 * ```
 	 *
 	 * @category Has Methods
 	 */
@@ -245,7 +344,15 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Checks if the given key path exists synchronously.
+	 * Checks whether the given key path exists synchronously.
+	 *
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns `true` if the key path exists as an own property, otherwise `false`.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const exists = kvs.hasSync("color.code.rgb[1]");
+	 * ```
 	 *
 	 * @category Has Methods
 	 */
@@ -255,14 +362,29 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Unsets all key values.
+	 * Removes all key-value pairs asynchronously.
+	 *
+	 * @returns A promise resolving to `true` if data was cleared, or `false` if the store was already empty.
+	 * @example
+	 * ```ts
+	 * const cleared = await kvs.unset();
+	 * ```
 	 *
 	 * @category Unset Methods
 	 */
 	async unset(): Promise<boolean>;
 
 	/**
-	 * Unsets the property at the given key path.
+	 * Removes the property at the specified key path asynchronously.
+	 *
+	 * Returns `false` without rewriting the store when `keyPath` is empty or does not exist.
+	 *
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns A promise resolving to `true` if the key was removed, otherwise `false`.
+	 * @example
+	 * ```ts
+	 * const removed = await kvs.unset("color.name");
+	 * ```
 	 *
 	 * @category Unset Methods
 	 */
@@ -292,14 +414,31 @@ export class KeyValuesBase {
 	}
 
 	/**
-	 * Unsets all key values synchronously.
+	 * Removes all key-value pairs synchronously.
+	 *
+	 * @returns `true` if data was cleared, or `false` if the store was already empty.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const cleared = kvs.unsetSync();
+	 * ```
 	 *
 	 * @category Unset Methods
 	 */
 	unsetSync(): boolean;
 
 	/**
-	 * Unsets the property at the given key path synchronously.
+	 * Removes the property at the specified key path synchronously.
+	 *
+	 * Returns `false` without rewriting the store when `keyPath` is empty or does not exist.
+	 *
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @returns `true` if the key was removed, otherwise `false`.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * const removed = kvs.unsetSync("color.name");
+	 * ```
 	 *
 	 * @category Unset Methods
 	 */

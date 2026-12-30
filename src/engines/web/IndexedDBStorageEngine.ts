@@ -35,6 +35,22 @@ export interface IndexedDBStorageEngineOptions {
  * Default browser storage engine backed by IndexedDB.
  * Strictly asynchronous: calling `*Sync()` methods on `KeyValues` throws a descriptive error.
  *
+ * @example
+ * ```ts
+ * import { KeyValues } from "@heliomarpm/kvs";
+ * import { IndexedDBStorageEngine } from "@heliomarpm/kvs/web";
+ *
+ * const kvs = new KeyValues({
+ * 	engine: new IndexedDBStorageEngine({
+ * 		dbName: "my-app",
+ * 		storeName: "kvs",
+ * 		key: "preferences",
+ * 	}),
+ * });
+ *
+ * await kvs.set("theme", "dark");
+ * ```
+ *
  * @category Engines
  */
 export class IndexedDBStorageEngine implements StorageEngine {
@@ -44,6 +60,11 @@ export class IndexedDBStorageEngine implements StorageEngine {
 	private readonly customIndexedDB?: IDBFactory;
 	private dbPromise?: Promise<IDBDatabase>;
 
+	/**
+	 * Creates an `IndexedDBStorageEngine` instance.
+	 *
+	 * @param options - Database, object store, record key, and optional custom `IDBFactory`.
+	 */
 	constructor(options: IndexedDBStorageEngineOptions = {}) {
 		this.dbName = options.dbName ?? "keyvalues-storage";
 		this.storeName = options.storeName ?? "kvs";
@@ -94,6 +115,12 @@ export class IndexedDBStorageEngine implements StorageEngine {
 		return this.dbPromise;
 	}
 
+	/**
+	 * Loads the stored object from IndexedDB asynchronously.
+	 *
+	 * @returns A promise resolving to a cloned copy of the stored record (or `{}` if missing).
+	 * @throws {Error} When IndexedDB is unavailable or the read transaction fails.
+	 */
 	async load(): Promise<Record<string, ValueType>> {
 		const db = await this.openDB();
 
@@ -113,6 +140,13 @@ export class IndexedDBStorageEngine implements StorageEngine {
 		});
 	}
 
+	/**
+	 * Saves a cloned copy of the key-value object to IndexedDB asynchronously.
+	 *
+	 * @param data - Full key-value record to persist.
+	 * @returns A promise resolving when the write transaction succeeds.
+	 * @throws {Error} When IndexedDB is unavailable or the write transaction fails.
+	 */
 	async save(data: Record<string, ValueType>): Promise<void> {
 		const db = await this.openDB();
 
@@ -131,12 +165,19 @@ export class IndexedDBStorageEngine implements StorageEngine {
 		});
 	}
 
+	/**
+	 * Returns the IndexedDB location identifier (`indexeddb:<dbName>/<storeName>/<key>`).
+	 *
+	 * @returns Location string for this engine instance.
+	 */
 	getLocation(): string {
 		return `indexeddb:${this.dbName}/${this.storeName}/${this.key}`;
 	}
 
 	/**
-	 * Closes the cached IndexedDB connection, if open.
+	 * Closes the cached IndexedDB database connection, if open.
+	 *
+	 * @returns A promise resolving once the connection has been closed.
 	 */
 	async close(): Promise<void> {
 		if (!this.dbPromise) {
