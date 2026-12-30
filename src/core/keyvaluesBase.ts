@@ -53,8 +53,8 @@ export class KeyValuesBase {
 	private enqueueWrite<R>(operation: () => Promise<R>): Promise<R> {
 		const next = this.writeQueue.then(operation);
 		this.writeQueue = next.then(
-			() => undefined,
-			() => undefined
+			(): void => undefined,
+			(): void => undefined
 		);
 		return next;
 	}

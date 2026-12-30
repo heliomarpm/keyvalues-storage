@@ -3,51 +3,53 @@
 > Atualizado em: 2026-12-30
 
 ## Estilo Arquitetural
-- Estilo: Biblioteca modular em camadas finas (Fachada pública + Helper de persistência).
-- Justificativa observada: `src/index.ts` reexporta apenas `KeyValues` e os tipos públicos; `KeyValues` delega manipulação de caminhos ao `lodash` e operações de arquivo ao `JsonFileHelper`, que concentra leitura/escrita em JSON local.
+- Estilo: Biblioteca multi-engine baseada em núcleo agnóstico (`KeyValuesBase`) + adaptadores de persistência (`StorageEngine`).
+- Justificativa observada: `KeyValuesBase` não importa nenhum módulo `node:*` nem `write-file-atomic`; entrypoints separados (`src/index.ts` para Node/Desktop e `src/browser.ts` para Browser) garantem isolamento de dependências no bundle via `tsdown`.
 
 ## Diagrama de Componentes
 
 ```mermaid
 graph TD
-    Consumer["Aplicação Consumidora"] --> Entrypoint["src/index.ts"]
-    Entrypoint --> KVS["KeyValues (src/core/keyvalues.ts)"]
-    KVS --> Lodash["lodash (get / set / has / unset)"]
-    KVS --> Helper["JsonFileHelper (src/core/utils/JsonFileHelper.ts)"]
-    Helper --> Atomic["write-file-atomic"]
-    Helper --> FS["node:fs / node:path"]
-    Atomic --> JsonFile["Arquivo JSON local"]
-    FS --> JsonFile
+    Consumer["Aplicação Consumidora"] --> NodeEntry["src/index.ts (Node/Desktop)"]
+    Consumer --> BrowserEntry["src/browser.ts (Browser)"]
+    NodeEntry --> Base["KeyValuesBase (src/core/keyvaluesBase.ts)"]
+    BrowserEntry --> Base
+    Base --> PathAccess["pathAccess (src/core/utils/pathAccess.ts)"]
+    Base --> Contract["StorageEngine (src/core/engines/types.ts)"]
+    Contract --> File["FileStorageEngine (node)"]
+    Contract --> IDB["IndexedDBStorageEngine (web)"]
+    Contract --> Web["WebStorageEngine (web)"]
+    Contract --> Mem["MemoryStorageEngine (memory)"]
+    Contract --> SQLite["SQLiteStorageEngine (sqlite)"]
+    Contract --> Redis["RedisStorageEngine (redis)"]
 ```
 
 ## Fluxo Principal de Execução
-1. **Inicialização:** `new KeyValues(options?)` mescla `options` com `defaultOptions` e instancia `JsonFileHelper(this.options)`.
-2. **Leitura (`get`/`has` e `*Sync`):** `JsonFileHelper.loadKeyValues*()` garante a existência do arquivo (`ensureJsonFile*`), lê o conteúdo UTF-8, aplica fallback `"{}"` se vazio e faz `JSON.parse`; `KeyValues` consulta o caminho via `_get` ou `_has`.
-3. **Escrita (`set`/`unset` e `*Sync`):** para `set(obj)`, grava diretamente; para `set(keyPath, value)` e `unset(keyPath)`, carrega o JSON completo, altera o objeto em memória via `_set`/`_unset` e persiste via `saveKeyValues*()`.
-4. **Persistência:** `saveKeyValues*()` serializa via `JSON.stringify` (com `numSpaces` quando `prettify: true`), garante o diretório (`ensureJsonDir*`) e grava com `writeFileAtomic` (se `atomicSave: true`) ou `fs.writeFile*`.
+1. **Inicialização:** `KeyValues` (Node) injeta `FileStorageEngine` por padrão; `KeyValues` (Browser) injeta `IndexedDBStorageEngine`. Qualquer engine pode ser passada via `new KeyValues({ engine })`.
+2. **Leitura (`get`/`has` e `*Sync`):** chama `engine.load()` (ou `engine.loadSync()`), lê o caminho via `getByPath`/`hasByPath` (com proteção contra *prototype pollution*).
+3. **Escrita (`set`/`unset` e `*Sync`):** escritas assíncronas são serializadas em `writeQueue` (`enqueueWrite`), evitando *lost updates*. Para operações parciais, carrega o snapshot, aplica `setByPath`/`unsetByPath` e persiste via `engine.save()`.
+4. **Engines async-only:** `IndexedDBStorageEngine` e `RedisStorageEngine` não implementam `*Sync`; chamadas síncronas lançam erro descritivo.
 
 ## Módulos e Responsabilidades
 
 | Módulo | Responsabilidade | Dependências Diretas |
 | :--- | :--- | :--- |
-| [src/index.ts](../src/index.ts) | Ponto de entrada público do pacote | `src/core/keyvalues.ts`, `src/core/types/` |
-| [src/core/keyvalues.ts](../src/core/keyvalues.ts) | Fachada `KeyValues` com API pública sync/async | `lodash`, `src/core/types/`, `src/core/utils/` |
-| [src/core/utils/JsonFileHelper.ts](../src/core/utils/JsonFileHelper.ts) | Resolução de caminho, criação de dir/arquivo, leitura, parse, serialização e escrita atômica | `node:fs`, `node:path`, `write-file-atomic`, `constants.ts`, `types.ts` |
-| [src/core/utils/constants.ts](../src/core/utils/constants.ts) | Constantes padrão (`DEFAULT_DIR_NAME`, `DEFAULT_FILE_NAME`) | nenhuma |
-| [src/core/types/types.ts](../src/core/types/types.ts) | Tipos `Options`, `KeyPath`, `ValueType`, `RecordType` e `DictionaryType` | nenhuma |
+| [src/core/keyvaluesBase.ts](../src/core/keyvaluesBase.ts) | Núcleo agnóstico com fila assíncrona e validação sync/async | `pathAccess.ts`, `constants.ts`, `types.ts` |
+| [src/index.ts](../src/index.ts) / [src/core/keyvalues.ts](../src/core/keyvalues.ts) | Entrypoint Node/Desktop (`FileStorageEngine` padrão) | `KeyValuesBase`, `FileStorageEngine` |
+| [src/browser.ts](../src/browser.ts) | Entrypoint Browser (`IndexedDBStorageEngine` padrão) | `KeyValuesBase`, `IndexedDBStorageEngine`, `WebStorageEngine`, `MemoryStorageEngine` |
+| [src/core/utils/pathAccess.ts](../src/core/utils/pathAccess.ts) | Leitura/escrita/remoção aninhada com bloqueio de `__proto__`, `constructor`, `prototype` | nenhuma |
+| [src/engines/node/](../src/engines/node/) | `FileStorageEngine` + `JsonFileHelper` (JSON em disco, `write-file-atomic`) | `node:fs`, `node:path`, `write-file-atomic` |
+| [src/engines/web/](../src/engines/web/) | `IndexedDBStorageEngine` e `WebStorageEngine` | Web APIs (`indexedDB`, `Storage`) |
+| [src/engines/memory/](../src/engines/memory/) | `MemoryStorageEngine` universal em memória | nenhuma |
+| [src/engines/sqlite/](../src/engines/sqlite/) | `SQLiteStorageEngine` (Node.js 22+) | `node:sqlite`, `node:fs`, `node:path` |
+| [src/engines/redis/](../src/engines/redis/) | `RedisStorageEngine` via interface estrutural `RedisClientLike` | nenhuma |
 
 ## Pontos de Extensão
-- Configuração por instância via `Partial<Options>` no construtor (`atomicSave`, `dir`, `fileName`, `prettify`, `numSpaces`).
-- Ponto planejado para múltiplos backends (`StorageEngine` para Node/Desktop, Browser/IndexedDB, Memory, SQLite, Redis) registrado em [TASKS.md](./TASKS.md) (`T-008`, `T-009`, `T-011`, `T-012`).
-- Para desenho C4 completo de evolução arquitetural, usar `sk-system-design`.
+- Implementar `StorageEngine` (`load`, `save`, opcionais `loadSync`, `saveSync`, `getLocation`, `setOptions`) e injetar via `new KeyValues({ engine })`.
 
 ## Riscos Arquiteturais Observados
-- Acoplamento direto de `KeyValues` a `JsonFileHelper` (`node:fs`/`write-file-atomic`), impedindo uso nativo em navegadores sem Node.js.
-- `resetOptions()` substitui `this.options`, mas `JsonFileHelper` mantém referência ao objeto anterior ([keyvalues.ts](../src/core/keyvalues.ts#L138-L140)).
-- `unset(keyPath)` / `unsetSync(keyPath)` pode cair no ramo `else` e gravar `{}`, apagando todo o arquivo se `keyPath` for vazio ou `_unset` retornar `false` ([keyvalues.ts](../src/core/keyvalues.ts#L624-L636)).
-- Ausência de fila para escritas assíncronas concorrentes (risco de *lost updates* em chamadas paralelas de `set`/`unset`).
-- Import com alias `@/core/types/types` em [JsonFileHelper.ts](../src/core/utils/JsonFileHelper.ts#L5) não é reescrito pelo `tsc` em `dist/`.
-- Dependência integral de `lodash` para apenas 4 funções (`get`, `has`, `set`, `unset`), aumentando o peso e exigindo cuidado contra *prototype pollution*.
+- Engines baseadas em snapshot completo (ler/gravar objeto inteiro) têm custo proporcional ao tamanho do documento; adequado para config/estado pequeno e médio.
+- `node:sqlite` é nativo no Node.js 22+; versões anteriores não são suportadas (`engines.node: ">=22"`).
 
 ## Notas da Equipe
 

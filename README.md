@@ -170,12 +170,48 @@ kvs.unset().then(() => {
 
 See the [API documentation](https://heliomarpm.github.io/keyvalues-storage) for a complete list of available functions and their signatures.
 
+### 🔌 Storage Engines (Node.js `>=22` & Browser)
+
+`@heliomarpm/kvs` supports pluggable storage engines via `options.engine` and ships dedicated entrypoints so Node.js dependencies never leak into browser bundles:
+
+| Entrypoint | Environment | Default / Exported Engines |
+| --- | --- | --- |
+| `@heliomarpm/kvs` | Node.js / Desktop | `KeyValues` (defaults to `FileStorageEngine`) |
+| `@heliomarpm/kvs` (`browser` condition) | Browser | `KeyValues` (defaults to `IndexedDBStorageEngine`) |
+| `@heliomarpm/kvs/node` | Node.js / Desktop | `FileStorageEngine` (JSON file with atomic writes) |
+| `@heliomarpm/kvs/web` | Browser | `IndexedDBStorageEngine` (async-only), `WebStorageEngine` (`localStorage` / `sessionStorage`) |
+| `@heliomarpm/kvs/memory` | Universal | `MemoryStorageEngine` (in-memory, zero I/O) |
+| `@heliomarpm/kvs/sqlite` | Node.js `>=22` | `SQLiteStorageEngine` (built-in `node:sqlite`, zero external deps) |
+| `@heliomarpm/kvs/redis` | Node.js / Edge | `RedisStorageEngine` (accepts any `RedisClientLike` client) |
+
+```typescript
+import { KeyValues } from "@heliomarpm/kvs";
+import { MemoryStorageEngine } from "@heliomarpm/kvs/memory";
+import { WebStorageEngine } from "@heliomarpm/kvs/web";
+import { SQLiteStorageEngine } from "@heliomarpm/kvs/sqlite";
+import { RedisStorageEngine } from "@heliomarpm/kvs/redis";
+
+// In-memory (tests, edge workers)
+const mem = new KeyValues({ engine: new MemoryStorageEngine() });
+
+// Browser localStorage / sessionStorage
+const web = new KeyValues({ engine: new WebStorageEngine({ storage: "local", key: "app" }) });
+
+// SQLite (built-in node:sqlite on Node.js 22+)
+const sqlite = new KeyValues({ engine: new SQLiteStorageEngine({ filename: "localdb/app.sqlite" }) });
+
+// Redis (bring your own client: redis, ioredis, @upstash/redis)
+const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClient, key: "app" }) });
+```
+
+> **Note:** Strictly asynchronous engines (`IndexedDBStorageEngine`, `RedisStorageEngine`) throw a descriptive error if `*Sync()` methods are called.
+
 ### 🧪 Methods
 
 | Method | Description
 | --- | ---
-| `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options
-| `file(): string` | Returns the path to the JSON file
+| `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options (including `engine`)
+| `file(): string` | Returns the backing storage location (file path, storage key, or database identifier)
 | `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options
 | `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously
 | `hasSync(keyPath): boolean` | Checks if a key path exists synchronously
@@ -183,24 +219,24 @@ See the [API documentation](https://heliomarpm.github.io/keyvalues-storage) for 
 | `getSync<T>(keyPath?): T` | Gets the value at a specific key path synchronously
 | `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously
 | `setSync<T>(...args): void` | Sets a value at a specific key path synchronously
-| `unset(keyPath?): Promise<void>` | Removes a key-value pair at a specific key path asynchronously
-| `unsetSync(keyPath?): void` | Removes a key-value pair at a specific key path synchronously
+| `unset(keyPath?): Promise<boolean>` | Removes a key-value pair (or all keys when omitted) asynchronously
+| `unsetSync(keyPath?): boolean` | Removes a key-value pair (or all keys when omitted) synchronously
 
 ## 📦 Project Scripts
 
-- `npm run check` — runs formatter, linter and import sorting to the requested files
-- `npm run format` — run the formatter on a set of files
-- `npm run lint` — run various checks on a set of files
-- `npm run test` — run unit tests
-- `npm run test:c` — run unit tests with coverage
-- `npm run commit` - run conventional commits check
-- `npm run release:test` — dry run semantic release
-- `npm run build` — build library
+- `npm run check` — runs formatter, linter and import sorting via Biome
+- `npm run format` — runs the Biome formatter
+- `npm run lint` — runs Biome lint checks
+- `npm run typecheck` — runs `tsc --noEmit`
+- `npm run test` — runs unit and contract tests
+- `npm run test:c` — runs tests with coverage report
+- `npm run commit` — runs conventional commits prompt (`git-cz`)
+- `npm run build` — bundles dual ESM/CJS outputs and `.d.mts`/`.d.cts` with `tsdown`
+- `npm run docs` — builds API docs with TypeDoc and VitePress
 
 ## 📦 Dependencies
 
-- [![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash)](https://lodash.com) Utility functions for working with objects and arrays.
-- [![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic)](https://github.com/npm/write-file-atomic) Ensures file writes are safe and atomic.
+- [![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic)](https://github.com/npm/write-file-atomic) Ensures atomic file writes in `FileStorageEngine` (isolated in `@heliomarpm/kvs/node`; never bundled for browsers).
 
 ## 📚 Documentation
 
@@ -225,7 +261,7 @@ _Thank you to everyone who has contributed:_
 
 ## 💵 Support the Project
 
-If `CodeLens AI` helps you, consider supporting its development:
+If `KeyValues Storage` helps you, consider supporting its development:
 
 [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
 [![PayPal][url-paypal-badge]][url-paypal]
@@ -234,7 +270,7 @@ If `CodeLens AI` helps you, consider supporting its development:
 
 ## 📝 License
 
-Distributed under the [MIT License](https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+Distributed under the [MIT License](https://github.com/heliomarpm/keyvalues-storage/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
 
 Feel free to use, customize, and extend these features in your own development environments.
 

@@ -20,7 +20,7 @@ Biblioteca TypeScript (`@heliomarpm/kvs` v1.3.0) para persistência de pares cha
 
 ## Comandos
 
-> Nota: `npm run check`, `npm run typecheck`, `npm run test:c` (98/98, 99.53% cobertura) e `npm run build` (`tsdown`) foram executados e passaram em 2026-12-30.
+> Nota: `npm run check`, `npm run typecheck`, `npm run test:c` (121/121, 96.09% Stmts / 95.78% Funcs) e `npm run build` (`tsdown`, 7 entrypoints) foram executados e passaram em 2026-12-30.
 
 | Ação | Comando | Origem |
 | :--- | :--- | :--- |
