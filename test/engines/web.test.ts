@@ -79,4 +79,106 @@ describe("Web engines specifics", () => {
 			}
 		}
 	});
+
+	it("WebStorageEngine uses global localStorage and sessionStorage when available", () => {
+		const originalLocal = (globalThis as { localStorage?: unknown }).localStorage;
+		const originalSession = (globalThis as { sessionStorage?: unknown }).sessionStorage;
+
+		(globalThis as { localStorage?: WebStorageLike }).localStorage = createMockStorage();
+		(globalThis as { sessionStorage?: WebStorageLike }).sessionStorage = createMockStorage();
+
+		try {
+			const localEngine = new WebStorageEngine({ storage: "local", key: "app-local" });
+			expect(localEngine.getLocation()).toBe("localStorage:app-local");
+			localEngine.saveSync({ a: 1 });
+			expect(localEngine.loadSync()).toEqual({ a: 1 });
+
+			const sessionEngine = new WebStorageEngine({ storage: "session", key: "app-session" });
+			expect(sessionEngine.getLocation()).toBe("sessionStorage:app-session");
+			sessionEngine.saveSync({ b: 2 });
+			expect(sessionEngine.loadSync()).toEqual({ b: 2 });
+		} finally {
+			if (originalLocal !== undefined) {
+				(globalThis as { localStorage?: unknown }).localStorage = originalLocal;
+			} else {
+				delete (globalThis as { localStorage?: unknown }).localStorage;
+			}
+			if (originalSession !== undefined) {
+				(globalThis as { sessionStorage?: unknown }).sessionStorage = originalSession;
+			} else {
+				delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+			}
+		}
+	});
+
+	it("IndexedDBStorageEngine handles unavailable factory, close before open, and open/read/write errors", async () => {
+		const originalIdb = (globalThis as { indexedDB?: unknown }).indexedDB;
+		delete (globalThis as { indexedDB?: unknown }).indexedDB;
+
+		try {
+			const missingFactory = new IndexedDBStorageEngine();
+			await missingFactory.close(); // no-op when never opened
+			await expect(missingFactory.load()).rejects.toThrow("IndexedDB is not available in the current environment.");
+		} finally {
+			if (originalIdb !== undefined) {
+				(globalThis as { indexedDB?: unknown }).indexedDB = originalIdb;
+			}
+		}
+
+		// Failing open request
+		const failingOpenFactory = {
+			open() {
+				const req: Record<string, unknown> = { error: null };
+				queueMicrotask(() => {
+					(req.onerror as (() => void) | undefined)?.();
+				});
+				return req;
+			},
+		} as unknown as IDBFactory;
+
+		const openFailEngine = new IndexedDBStorageEngine({ indexedDB: failingOpenFactory });
+		await expect(openFailEngine.load()).rejects.toThrow("Failed to open IndexedDB database.");
+
+		// Failing read/write transactions
+		const failingTxFactory = {
+			open() {
+				const fakeDb = {
+					objectStoreNames: { contains: () => true },
+					transaction() {
+						return {
+							objectStore() {
+								return {
+									get() {
+										const getReq: Record<string, unknown> = { error: null };
+										queueMicrotask(() => {
+											(getReq.onerror as (() => void) | undefined)?.();
+										});
+										return getReq;
+									},
+									put() {
+										const putReq: Record<string, unknown> = { error: null };
+										queueMicrotask(() => {
+											(putReq.onerror as (() => void) | undefined)?.();
+										});
+										return putReq;
+									},
+								};
+							},
+						};
+					},
+					close() {},
+				};
+				const openReq: Record<string, unknown> = { result: fakeDb };
+				queueMicrotask(() => {
+					(openReq.onsuccess as (() => void) | undefined)?.();
+				});
+				return openReq;
+			},
+		} as unknown as IDBFactory;
+
+		const txFailEngine = new IndexedDBStorageEngine({ indexedDB: failingTxFactory });
+		await expect(txFailEngine.load()).rejects.toThrow("Failed to read from IndexedDB.");
+		await expect(txFailEngine.save({ x: 1 })).rejects.toThrow("Failed to write to IndexedDB.");
+		await txFailEngine.close();
+	});
 });

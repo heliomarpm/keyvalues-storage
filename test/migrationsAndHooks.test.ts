@@ -36,6 +36,23 @@ describe("Versioned migrations and transform hooks", () => {
 		expect(m2).toHaveBeenCalledTimes(1);
 	});
 
+	it("skips migrations and avoids rewriting when stored version is already up to date", async () => {
+		const engine = new MemoryStorageEngine({
+			initialData: { __kvs_version__: 2, ok: true },
+		});
+		const saveSpy = vi.spyOn(engine, "save");
+		const migration = vi.fn();
+		const kvs = new KeyValues({
+			engine,
+			schemaVersion: 2,
+			migrations: { 2: migration },
+		});
+
+		expect(await kvs.get("ok")).toBe(true);
+		expect(migration).not.toHaveBeenCalled();
+		expect(saveSpy).not.toHaveBeenCalled();
+	});
+
 	it("runs sync migrations and respects custom versionKey", () => {
 		const engine = new MemoryStorageEngine({
 			initialData: { _v: 1, mode: "dark" },
