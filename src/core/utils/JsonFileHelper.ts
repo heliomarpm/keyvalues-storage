@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import writeFileAtomic from "write-file-atomic";
 
-import type { Options, ValueType } from "@/core/types/types";
+import type { Options, ValueType } from "../types";
 import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME } from "./constants";
 
 /**
@@ -18,10 +18,8 @@ import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME } from "./constants";
 export class JsonFileHelper {
 	/**
 	 * The options for the JsonFileHelper.
-	 * @type {@link Options}
-	 * @private
 	 */
-	options: Options;
+	private options: Options;
 
 	/**
 	 * Creates an instance of JsonFileHelper.
@@ -33,9 +31,38 @@ export class JsonFileHelper {
 	}
 
 	/**
-	 * Returns the path to the keyvalues directory. The path
-	 * may be customized by the developer by using
-	 * `configure()`.
+	 * Updates the options used by this helper.
+	 *
+	 * @param options - The new options object.
+	 */
+	public setOptions(options: Options): void {
+		this.options = options;
+	}
+
+	/**
+	 * Checks whether an error corresponds to a missing file or directory (`ENOENT`).
+	 */
+	private isEnoentError(error: unknown): boolean {
+		return (error as NodeJS.ErrnoException)?.code === "ENOENT";
+	}
+
+	/**
+	 * Serializes a value to JSON according to the `prettify` and `numSpaces` options.
+	 */
+	private serializeData<T>(obj: T): string {
+		const numSpaces = this.options.prettify ? this.options.numSpaces : 0;
+		return JSON.stringify(obj, null, numSpaces);
+	}
+
+	/**
+	 * Parses raw JSON text, defaulting to an empty object when the file is empty.
+	 */
+	private parseJsonData<T extends ValueType>(raw: string): T {
+		return JSON.parse(raw.length ? raw : "{}") as T;
+	}
+
+	/**
+	 * Returns the path to the keyvalues directory.
 	 *
 	 * @returns The path to the keyvalues directory.
 	 */
@@ -45,8 +72,7 @@ export class JsonFileHelper {
 	}
 
 	/**
-	 * Returns the path to the keyvalues file. The file name
-	 * may be customized by the developer using `configure()`.
+	 * Returns the path to the keyvalues file.
 	 *
 	 * @returns The path to the keyvalues file.
 	 */
@@ -70,8 +96,7 @@ export class JsonFileHelper {
 		try {
 			await fs.promises.stat(filePath);
 		} catch (error) {
-			const ex = error as NodeJS.ErrnoException;
-			if (ex?.code === "ENOENT") {
+			if (this.isEnoentError(error)) {
 				await this.saveKeyValues({});
 			} else {
 				throw error;
@@ -91,8 +116,7 @@ export class JsonFileHelper {
 		try {
 			fs.statSync(filePath);
 		} catch (error) {
-			const ex = error as NodeJS.ErrnoException;
-			if (ex?.code === "ENOENT") {
+			if (this.isEnoentError(error)) {
 				this.saveKeyValuesSync({});
 			} else {
 				throw error;
@@ -112,8 +136,7 @@ export class JsonFileHelper {
 		try {
 			await fs.promises.stat(dirPath);
 		} catch (error) {
-			const ex = error as NodeJS.ErrnoException;
-			if (ex?.code === "ENOENT") {
+			if (this.isEnoentError(error)) {
 				await fs.promises.mkdir(dirPath, { recursive: true });
 			} else {
 				throw error;
@@ -133,8 +156,7 @@ export class JsonFileHelper {
 		try {
 			fs.statSync(dirPath);
 		} catch (error) {
-			const ex = error as NodeJS.ErrnoException;
-			if (ex?.code === "ENOENT") {
+			if (this.isEnoentError(error)) {
 				fs.mkdirSync(dirPath, { recursive: true });
 			} else {
 				throw error;
@@ -154,10 +176,8 @@ export class JsonFileHelper {
 
 		const filePath = this.getJsonFilePath();
 		const data = await fs.promises.readFile(filePath, "utf-8");
-		// fs.promises.readFile com 'utf-8' sempre retorna uma string, então a verificação de array é desnecessária.
-		const jsonData = data || "{}";
 
-		return JSON.parse(jsonData) as T;
+		return this.parseJsonData<T>(data);
 	}
 
 	/**
@@ -171,7 +191,7 @@ export class JsonFileHelper {
 		const filePath = this.getJsonFilePath();
 		const data = fs.readFileSync(filePath, "utf-8");
 
-		return JSON.parse(data.length ? data : "{}") as T;
+		return this.parseJsonData<T>(data);
 	}
 
 	/**
@@ -182,8 +202,7 @@ export class JsonFileHelper {
 	 */
 	public async saveKeyValues<T>(obj: T): Promise<void> {
 		const filePath = this.getJsonFilePath();
-		const numSpaces = this.options.prettify ? this.options.numSpaces : 0;
-		const content = JSON.stringify(obj, null, numSpaces);
+		const content = this.serializeData(obj);
 
 		await this.ensureJsonDir();
 		if (this.options.atomicSave) {
@@ -201,8 +220,7 @@ export class JsonFileHelper {
 	 */
 	public saveKeyValuesSync<T>(obj: T): void {
 		const filePath = this.getJsonFilePath();
-		const numSpaces = this.options.prettify ? this.options.numSpaces : 0;
-		const data = JSON.stringify(obj, null, numSpaces);
+		const data = this.serializeData(obj);
 
 		this.ensureJsonDirSync();
 

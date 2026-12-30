@@ -1,6 +1,5 @@
 /**
- * `Options` types contain all the configuration options for
- * Options that can be set in the constructor of KeyValues Class
+ * `Options` types contain all the configuration options that can be set in the constructor
  *
  * @example
  *
@@ -25,11 +24,6 @@ export type Options = {
 	 * @default "localdb"
 	 */
 	dir?: string;
-
-	// /**
-	//  * A custom Electron instance to use. Great for testing!
-	//  */
-	// electron?: typeof Electron;
 
 	/**
 	 * The name of the settings file that will be saved to the disk.
