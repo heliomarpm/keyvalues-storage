@@ -1,7 +1,5 @@
-import { get as _get, has as _has, set as _set, unset as _unset } from "lodash";
-
 import type { KeyPath, Options, RecordType, ValueType } from "./types";
-import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME, JsonFileHelper } from "./utils";
+import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME, getByPath, hasByPath, JsonFileHelper, setByPath, unsetByPath } from "./utils";
 
 /** @internal */
 const defaultOptions: Options = {
@@ -250,7 +248,7 @@ export class KeyValues {
 			const [keyPath, value] = args;
 			const obj = await this.jsonHelper.loadKeyValues<T>();
 
-			_set(obj as object, keyPath, value);
+			setByPath(obj as object, keyPath, value);
 
 			return this.jsonHelper.saveKeyValues(obj);
 		});
@@ -323,7 +321,7 @@ export class KeyValues {
 			const [keyPath, value] = args;
 			const obj = this.jsonHelper.loadKeyValuesSync<T>();
 
-			_set(obj as object, keyPath, value);
+			setByPath(obj as object, keyPath, value);
 
 			this.jsonHelper.saveKeyValuesSync(obj);
 		}
@@ -401,7 +399,7 @@ export class KeyValues {
 		try {
 			const obj = await this.jsonHelper.loadKeyValues<T>();
 			if (keyPath) {
-				return _get(obj, keyPath);
+				return getByPath<T>(obj, keyPath) as T;
 			}
 			return obj;
 		} catch (error) {
@@ -494,7 +492,7 @@ export class KeyValues {
 		const obj = this.jsonHelper.loadKeyValuesSync<T>();
 
 		if (keyPath) {
-			return _get(obj, keyPath);
+			return getByPath<T>(obj, keyPath) as T;
 		}
 
 		return obj;
@@ -544,7 +542,7 @@ export class KeyValues {
 	 */
 	async has(keyPath: KeyPath): Promise<boolean> {
 		const obj = await this.jsonHelper.loadKeyValues();
-		return _has(obj, keyPath);
+		return hasByPath(obj, keyPath);
 	}
 
 	/**
@@ -591,7 +589,7 @@ export class KeyValues {
 	 */
 	hasSync(keyPath: KeyPath): boolean {
 		const obj = this.jsonHelper.loadKeyValuesSync();
-		return _has(obj, keyPath);
+		return hasByPath(obj, keyPath);
 	}
 
 	/**
@@ -665,11 +663,11 @@ export class KeyValues {
 				return true;
 			}
 
-			if (isEmptyKeyPath(keyPath) || !_has(obj, keyPath)) {
+			if (isEmptyKeyPath(keyPath) || !hasByPath(obj, keyPath)) {
 				return false;
 			}
 
-			_unset(obj, keyPath);
+			unsetByPath(obj, keyPath);
 			await this.jsonHelper.saveKeyValues(obj);
 			return true;
 		});
@@ -741,11 +739,11 @@ export class KeyValues {
 			return true;
 		}
 
-		if (isEmptyKeyPath(keyPath) || !_has(obj, keyPath)) {
+		if (isEmptyKeyPath(keyPath) || !hasByPath(obj, keyPath)) {
 			return false;
 		}
 
-		_unset(obj, keyPath);
+		unsetByPath(obj, keyPath);
 		this.jsonHelper.saveKeyValuesSync(obj);
 		return true;
 	}
