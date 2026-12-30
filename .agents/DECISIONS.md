@@ -8,7 +8,7 @@
 
 | ID | Título | Status | Data | Origem |
 | :--- | :--- | :--- | :--- | :--- |
-| [ADR-001](../docs/adr/ADR-001.md) | Ajustes de contrato público da API para v2.0 | Proposto | 2026-12-30 | [TASKS.md](./TASKS.md) (`T-015`) |
+| [ADR-001](../docs/adr/ADR-001.md) | Ajustes de contrato público da API para v2.0 | Aceito | 2026-12-30 | [TASKS.md](./TASKS.md) (`T-015`) |
 
 ## Decisões Registradas
 

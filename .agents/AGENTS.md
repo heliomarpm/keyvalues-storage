@@ -21,6 +21,7 @@
 Stack detectada: TypeScript e Node.js. Utilize conforme o caso: `sk-tech-typescript`, `sk-tech-nodejs`, `sk-testing`, `sk-refactor`, `sk-debug`, `sk-code-review`, `sk-git`, `sk-tasks` e `sk-adr`.
 
 ## Decisões críticas
+- [ADR-001](../docs/adr/ADR-001.md): ajustes de contrato público da API para v2.0 (`T | undefined`, erros uniformes e `location()`/`file()` `@deprecated`).
 - Decisões técnicas vigentes estão registradas em [DECISIONS.md](./DECISIONS.md).
 - O backlog ativo de correções, migração para `tsdown` e arquitetura multi-engine está em [TASKS.md](./TASKS.md).
 

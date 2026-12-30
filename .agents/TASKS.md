@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 15/15 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** em desenvolvimento | **Progresso:** 15/19 (78%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -15,15 +15,29 @@
 
 ### Alta Prioridade
 
-(nenhuma)
+- [ ] **T-016 · P1 · Tipar retorno de `get(keyPath)` e `getSync(keyPath)` como `T | undefined` (v2.0)**
+  - Origem: adr ADR-001 | Dep.: T-015
+  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
+  - DoD: overloads com `keyPath` retornam `Promise<T | undefined>` / `T | undefined`; chamadas sem argumento preservam retorno do objeto completo; testes de tipo (`tsc --noEmit`) e unitários passam.
+
+- [ ] **T-017 · P1 · Padronizar propagação de erros entre métodos sync e async removendo wrapper de `get()` (v2.0)**
+  - Origem: adr ADR-001 | Dep.: T-015
+  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
+  - DoD: remover wrapper `"Failed to get value: ..."` em `get()`; erros de engine/parse propagam de forma uniforme entre sync e async; testes atualizados cobrem o comportamento.
 
 ### Média Prioridade
 
-(nenhuma)
+- [ ] **T-018 · P2 · Adicionar `location(): string` como método canônico e marcar `file(): string` como `@deprecated` (v2.0)**
+  - Origem: adr ADR-001 | Dep.: T-015
+  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
+  - DoD: `location()` retorna `this.engine.getLocation?.() ?? ""`; `file()` delega para `location()` com tag JSDoc `@deprecated`; testes validam paridade entre ambos.
 
 ### Baixa Prioridade
 
-(nenhuma)
+- [ ] **T-019 · P3 · Escrever guia de migração v1 -> v2 e reavaliar remoção de `file()` na v3.0**
+  - Origem: adr ADR-001 | Dep.: T-016, T-017, T-018
+  - Ref: [README.md](../README.md), [ADR-001.md](../docs/adr/ADR-001.md)
+  - DoD: seção de migração v1 → v2 documentada (tipagem `T | undefined`, erros uniformes e `location()` vs `file()`), com checklist de revisão para v3.0.
 
 ## Rascunhos
 
@@ -35,7 +49,7 @@
 
 - [x] **T-015 · P3 · Avaliar ajustes de contrato para v2.0 (`T | undefined`, política de erros e `file()`/`location()`)** (2026-12-30)
   - Arquivos: [ADR-001.md](../docs/adr/ADR-001.md), [README.md](../docs/adr/README.md), [DECISIONS.md](./DECISIONS.md)
-  - Evidência: `ADR-001` registrado com status `Proposto` cobrindo `T | undefined`, propagação uniforme de erros e `location()`/`file()` `@deprecated`.
+  - Evidência: `ADR-001` registrado e atualizado para status `Aceito` cobrindo `T | undefined`, propagação uniforme de erros e `location()`/`file()` `@deprecated`.
 
 - [x] **T-014 · P3 · Alinhar JSDoc, `README.md` e documentação VitePress/TypeDoc** (2026-12-30)
   - Arquivos: [README.md](../README.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [CONTEXT.md](./CONTEXT.md)
