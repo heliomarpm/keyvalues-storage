@@ -56,6 +56,17 @@ export type Options = {
 	numSpaces: number;
 
 	/**
+	 * Optional default values merged non-destructively on reads when keys are missing from storage.
+	 *
+	 * @example
+	 * ```ts
+	 * const kvs = new KeyValues({ defaults: { ui: { theme: "light" } } });
+	 * await kvs.get("ui.theme"); // => "light"
+	 * ```
+	 */
+	defaults?: Record<string, ValueType>;
+
+	/**
 	 * Custom {@link StorageEngine} implementation used for persistence.
 	 * Defaults to `FileStorageEngine` on Node.js/Desktop and `IndexedDBStorageEngine` on browsers.
 	 *
@@ -119,3 +130,33 @@ export type RecordType<T extends ValueType> = Record<string, T>;
  * @category Types
  */
 export type DictionaryType = { [key: string]: ValueType };
+
+/** @internal */
+type PrevDepth = [never, 0, 1, 2, 3, 4];
+
+/**
+ * Generates valid dot-notation key paths from a schema object up to a bounded depth.
+ *
+ * @category Types
+ */
+export type SchemaPath<T, Depth extends number = 4> = [Depth] extends [never]
+	? never
+	: T extends Record<string, unknown>
+		? {
+				[K in keyof T & string]: T[K] extends Array<unknown> ? K : T[K] extends Record<string, unknown> ? K | `${K}.${SchemaPath<T[K], PrevDepth[Depth]>}` : K;
+			}[keyof T & string]
+		: never;
+
+/**
+ * Resolves the value type stored at a dot-notation path within a schema object.
+ *
+ * @category Types
+ */
+export type PathValue<T, P extends string> = P extends `${infer K}.${infer Rest}` ? (K extends keyof T ? PathValue<T[K], Rest> : ValueType) : P extends keyof T ? T[P] : ValueType;
+
+/**
+ * Listener callback invoked by `onChange` when a stored value changes.
+ *
+ * @category Types
+ */
+export type ChangeListener<T = ValueType> = (newValue: T | undefined, oldValue: T | undefined) => void;

@@ -1,4 +1,4 @@
-import type { KeyPath, Options, RecordType, StorageEngine, ValueType } from "./types";
+import type { KeyPath, Options, PathValue, RecordType, SchemaPath, StorageEngine, ValueType } from "./types";
 import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME } from "./utils/constants";
 import { deepMerge, getByPath, hasByPath, setByPath, unsetByPath } from "./utils/pathAccess";
 
@@ -31,7 +31,7 @@ function isEmptyKeyPath(keyPath: KeyPath): boolean {
  *
  * @category Core
  */
-export class KeyValuesBase {
+export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<string, ValueType>> {
 	/**
 	 * @internal
 	 */
@@ -103,6 +103,36 @@ export class KeyValuesBase {
 		} else {
 			throw new Error("No storage engine provided.");
 		}
+	}
+
+	/**
+	 * Applies `options.defaults` non-destructively to a loaded snapshot.
+	 * @internal
+	 */
+	private applyDefaults(loaded: Record<string, ValueType>): Record<string, ValueType> {
+		if (!this.options.defaults) {
+			return loaded;
+		}
+		const merged = deepMerge(structuredClone(this.options.defaults), loaded);
+		return merged as Record<string, ValueType>;
+	}
+
+	/**
+	 * Loads data from the active engine with `options.defaults` applied on top of missing keys.
+	 * @internal
+	 */
+	protected async loadWithDefaults(): Promise<Record<string, ValueType>> {
+		const loaded = await this.engine.load();
+		return this.applyDefaults(loaded);
+	}
+
+	/**
+	 * Synchronously loads data from the active engine with `options.defaults` applied on top of missing keys.
+	 * @internal
+	 */
+	protected loadSyncWithDefaults(): Record<string, ValueType> {
+		const loaded = this.loadSyncOrThrow();
+		return this.applyDefaults(loaded);
 	}
 
 	/**
@@ -248,8 +278,8 @@ export class KeyValuesBase {
 	/**
 	 * Retrieves all stored key-value pairs asynchronously.
 	 *
-	 * @typeParam T - Expected root object type.
-	 * @returns A promise resolving to the full stored object.
+	 * @typeParam T - Expected root object type (defaults to `Schema`).
+	 * @returns A promise resolving to the full stored object (merged with `defaults` if configured).
 	 * @example
 	 * ```ts
 	 * const all = await kvs.get();
@@ -257,7 +287,27 @@ export class KeyValuesBase {
 	 *
 	 * @category Get Methods
 	 */
-	async get<T extends ValueType = Record<string, ValueType>>(): Promise<T>;
+	async get<T extends ValueType = Schema>(): Promise<T>;
+
+	/**
+	 * Retrieves the value at a typed schema path asynchronously.
+	 *
+	 * @param keyPath - Dot-notation path belonging to `Schema`.
+	 * @returns A promise resolving to the typed value, or `undefined` if missing.
+	 * @category Get Methods
+	 */
+	async get<P extends SchemaPath<Schema>>(keyPath: P): Promise<PathValue<Schema, P> | undefined>;
+
+	/**
+	 * Retrieves the value at a key path asynchronously, returning `defaultValue` when missing.
+	 *
+	 * @typeParam T - Expected value type.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param defaultValue - Fallback returned when `keyPath` does not exist.
+	 * @returns A promise resolving to the stored value or `defaultValue`.
+	 * @category Get Methods
+	 */
+	async get<T extends ValueType>(keyPath: KeyPath, defaultValue: T): Promise<T>;
 
 	/**
 	 * Retrieves the value at the specified key path asynchronously.
@@ -276,9 +326,12 @@ export class KeyValuesBase {
 	 */
 	async get<T extends ValueType>(keyPath: KeyPath): Promise<T | undefined>;
 
-	async get<T extends ValueType = Record<string, ValueType>>(keyPath?: KeyPath): Promise<T | undefined> {
-		const obj = await this.engine.load();
+	async get<T extends ValueType = Schema>(keyPath?: KeyPath, defaultValue?: T): Promise<T | undefined> {
+		const obj = await this.loadWithDefaults();
 		if (keyPath !== undefined) {
+			if (!hasByPath(obj, keyPath)) {
+				return defaultValue;
+			}
 			return getByPath<T>(obj, keyPath);
 		}
 		return obj as T;
@@ -287,8 +340,8 @@ export class KeyValuesBase {
 	/**
 	 * Retrieves all stored key-value pairs synchronously.
 	 *
-	 * @typeParam T - Expected root object type.
-	 * @returns The full stored object.
+	 * @typeParam T - Expected root object type (defaults to `Schema`).
+	 * @returns The full stored object (merged with `defaults` if configured).
 	 * @throws {Error} When the active engine does not support synchronous operations.
 	 * @example
 	 * ```ts
@@ -297,7 +350,29 @@ export class KeyValuesBase {
 	 *
 	 * @category Get Methods
 	 */
-	getSync<T extends ValueType = Record<string, ValueType>>(): T;
+	getSync<T extends ValueType = Schema>(): T;
+
+	/**
+	 * Retrieves the value at a typed schema path synchronously.
+	 *
+	 * @param keyPath - Dot-notation path belonging to `Schema`.
+	 * @returns The typed value, or `undefined` if missing.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @category Get Methods
+	 */
+	getSync<P extends SchemaPath<Schema>>(keyPath: P): PathValue<Schema, P> | undefined;
+
+	/**
+	 * Retrieves the value at a key path synchronously, returning `defaultValue` when missing.
+	 *
+	 * @typeParam T - Expected value type.
+	 * @param keyPath - Dot/bracket path string or array of key segments.
+	 * @param defaultValue - Fallback returned when `keyPath` does not exist.
+	 * @returns The stored value or `defaultValue`.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @category Get Methods
+	 */
+	getSync<T extends ValueType>(keyPath: KeyPath, defaultValue: T): T;
 
 	/**
 	 * Retrieves the value at the specified key path synchronously.
@@ -316,10 +391,13 @@ export class KeyValuesBase {
 	 */
 	getSync<T extends ValueType>(keyPath: KeyPath): T | undefined;
 
-	getSync<T extends ValueType = Record<string, ValueType>>(keyPath?: KeyPath): T | undefined {
-		const obj = this.loadSyncOrThrow();
+	getSync<T extends ValueType = Schema>(keyPath?: KeyPath, defaultValue?: T): T | undefined {
+		const obj = this.loadSyncWithDefaults();
 
 		if (keyPath !== undefined) {
+			if (!hasByPath(obj, keyPath)) {
+				return defaultValue;
+			}
 			return getByPath<T>(obj, keyPath);
 		}
 

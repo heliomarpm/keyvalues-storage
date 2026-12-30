@@ -1,6 +1,6 @@
 import { FileStorageEngine } from "../engines/node";
 import { KeyValuesBase } from "./keyvaluesBase";
-import type { Options } from "./types";
+import type { Options, ValueType } from "./types";
 
 /**
  * Main `KeyValues` storage class for Node.js and Desktop runtimes.
@@ -28,7 +28,7 @@ import type { Options } from "./types";
  *
  * @category Core
  */
-export class KeyValues extends KeyValuesBase {
+export class KeyValues<Schema extends Record<string, ValueType> = Record<string, ValueType>> extends KeyValuesBase<Schema> {
 	/**
 	 * Creates a new `KeyValues` instance.
 	 *
