@@ -30,6 +30,13 @@
 > Ideias embrionárias sem escopo fechado (fora da contagem de progresso e sem ID `T-NNN` até promoção).
 
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
+- **Operações em lote (`batch(fn)` / `merge(partial)`)**: executar múltiplas alterações com 1 leitura + 1 escrita atômica dentro da `writeQueue` *(origem: manual)*.
+- **Tipagem por schema genérico (`new KeyValues<AppConfig>()`)**: autocomplete de `keyPath` via *template literal types* e suporte a `defaults` / `get(keyPath, defaultValue)` *(origem: manual)*.
+- **Método `getOrSet(keyPath, factory)`**: encapsular leitura com criação atômica dentro da `writeQueue` *(origem: manual)*.
+- **Assinatura reativa de mudanças (`onChange(keyPath, cb)` / `subscribe`)**: notificar alterações com função de cleanup para Electron, Tauri e Web *(origem: manual)*.
+- **Migrações versionadas (`version` + `migrations`)**: evoluir schemas locais sem quebrar usuários existentes *(origem: manual)*.
+- **Hooks opcionais `serialize` / `deserialize`**: permitir criptografia (`node:crypto` / Web Crypto) ou compressão sem dependências extras *(origem: manual)*.
+- **Validação automática de `exports` e tipos empacotados no CI (`publint` / `@arethetypeswrong/cli`)**: validar dual ESM/CJS, condição `browser` e `NodeNext` em `.github/workflows/0.test.yml` *(origem: manual)*.
 
 ## Concluídas recentemente
 
