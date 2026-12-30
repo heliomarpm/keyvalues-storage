@@ -12,6 +12,16 @@ const defaultOptions: Options = {
 	numSpaces: 2,
 };
 
+/** @internal */
+function hasKeys(obj: unknown): boolean {
+	return typeof obj === "object" && obj !== null && Object.keys(obj).length > 0;
+}
+
+/** @internal */
+function isEmptyKeyPath(keyPath: KeyPath): boolean {
+	return keyPath === "" || (Array.isArray(keyPath) && keyPath.length === 0);
+}
+
 /**
  *
  * KeyValues is a class that provides a simple key-value storage system.
@@ -71,9 +81,27 @@ export class KeyValues {
 	private jsonHelper: JsonFileHelper;
 
 	/**
+	 * @internal
+	 */
+	private writeQueue: Promise<void> = Promise.resolve();
+
+	/**
+	 * Serializes asynchronous write operations to prevent lost updates.
+	 * @internal
+	 */
+	private enqueueWrite<R>(operation: () => Promise<R>): Promise<R> {
+		const next = this.writeQueue.then(operation);
+		this.writeQueue = next.then(
+			() => undefined,
+			() => undefined
+		);
+		return next;
+	}
+
+	/**
 	 * Sets the configuration for KeyValues Storage's.
 	 *
-	 * To reset to defaults, use [`reset()`].
+	 * To reset to defaults, use [`resetOptions()`].
 	 *
 	 * ```js
 	 * Defaults:
@@ -114,7 +142,7 @@ export class KeyValues {
 	 * Although it is not recommended, you may change the name
 	 * or location of the keyvalues file using
 	 *
-	 * new KeyValye({dir: 'newpath'})
+	 * new KeyValues({dir: 'newpath'})
 	 *
 	 * @returns The path to the keyvalues file.
 	 *
@@ -147,6 +175,7 @@ export class KeyValues {
 	 */
 	resetOptions(): void {
 		this.options = { ...defaultOptions };
+		this.jsonHelper.setOptions(this.options);
 	}
 
 	/**
@@ -211,18 +240,20 @@ export class KeyValues {
 	async set<T extends ValueType>(keyPath: KeyPath, value: T): Promise<void>;
 
 	async set<T extends ValueType>(...args: [RecordType<T>] | [KeyPath, T]): Promise<void> {
-		if (args.length === 1) {
-			const [value] = args;
+		return this.enqueueWrite(async () => {
+			if (args.length === 1) {
+				const [value] = args;
 
-			return this.jsonHelper.saveKeyValues(value);
-		}
+				return this.jsonHelper.saveKeyValues(value);
+			}
 
-		const [keyPath, value] = args;
-		const obj = await this.jsonHelper.loadKeyValues<T>();
+			const [keyPath, value] = args;
+			const obj = await this.jsonHelper.loadKeyValues<T>();
 
-		_set(obj as object, keyPath, value);
+			_set(obj as object, keyPath, value);
 
-		return this.jsonHelper.saveKeyValues(obj);
+			return this.jsonHelper.saveKeyValues(obj);
+		});
 	}
 
 	/**
@@ -270,7 +301,7 @@ export class KeyValues {
 	 *
 	 * Set the value of `color.hue` to `bluish`.
 	 * ```js
-	 * keyValues.setSync(['color', 'hue'], 'bluish);
+	 * keyValues.setSync(['color', 'hue'], 'bluish');
 	 * ```
 	 * @example
 	 *
@@ -344,7 +375,7 @@ export class KeyValues {
 	 *
 	 * Get the value at `color.code.hex`.
 	 * ```js
-	 * const hex = await keyValues.get('color.color.hex');
+	 * const hex = await keyValues.get('color.code.hex');
 	 * // => "#003BE6"
 	 * ```
 	 * @example
@@ -429,7 +460,7 @@ export class KeyValues {
 	 *
 	 * Get the value at `color.code.hex`.
 	 * ```js
-	 * const hex = keyValues.getSync('color.color.hex');
+	 * const hex = keyValues.getSync('color.code.hex');
 	 * // => "#003BE6"
 	 * ```
 	 * @example
@@ -505,7 +536,7 @@ export class KeyValues {
 	 *
 	 * Check if the value at `color.code.rgb[1]` exists.
 	 * ```js
-	 * const exists = await keyValues.has(color.code.rgb[1]);
+	 * const exists = await keyValues.has('color.code.rgb[1]');
 	 * // => true
 	 * ```
 	 *
@@ -552,7 +583,7 @@ export class KeyValues {
 	 *
 	 * Check if the value at `color.code.rgb[1]` exists.
 	 * ```js
-	 * const exists = keyValues.hasSync(color.code.rgb[1]);
+	 * const exists = keyValues.hasSync('color.code.rgb[1]');
 	 * // => true
 	 * ```
 	 *
@@ -622,18 +653,26 @@ export class KeyValues {
 	async unset(keyPath: KeyPath): Promise<boolean>;
 
 	async unset(keyPath?: KeyPath): Promise<boolean> {
-		const obj = await this.jsonHelper.loadKeyValues();
+		return this.enqueueWrite(async () => {
+			const obj = await this.jsonHelper.loadKeyValues();
 
-		if (JSON.stringify(obj) !== "{}") {
-			if (keyPath && _unset(obj, keyPath)) {
-				await this.jsonHelper.saveKeyValues(obj);
-			} else {
-				await this.jsonHelper.saveKeyValues({});
+			if (!hasKeys(obj)) {
+				return false;
 			}
-			return true;
-		}
 
-		return false;
+			if (keyPath === undefined) {
+				await this.jsonHelper.saveKeyValues({});
+				return true;
+			}
+
+			if (isEmptyKeyPath(keyPath) || !_has(obj, keyPath)) {
+				return false;
+			}
+
+			_unset(obj, keyPath);
+			await this.jsonHelper.saveKeyValues(obj);
+			return true;
+		});
 	}
 
 	/**
@@ -693,17 +732,21 @@ export class KeyValues {
 	unsetSync(keyPath?: KeyPath): boolean {
 		const obj = this.jsonHelper.loadKeyValuesSync();
 
-		if (JSON.stringify(obj) !== "{}") {
-			if (keyPath && _unset(obj, keyPath)) {
-				this.jsonHelper.saveKeyValuesSync(obj);
-			} else {
-				// Unset all keyValues by saving empty object.
-				this.jsonHelper.saveKeyValuesSync({});
-			}
+		if (!hasKeys(obj)) {
+			return false;
+		}
 
+		if (keyPath === undefined) {
+			this.jsonHelper.saveKeyValuesSync({});
 			return true;
 		}
 
-		return false;
+		if (isEmptyKeyPath(keyPath) || !_has(obj, keyPath)) {
+			return false;
+		}
+
+		_unset(obj, keyPath);
+		this.jsonHelper.saveKeyValuesSync(obj);
+		return true;
 	}
 }
