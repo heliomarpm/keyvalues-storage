@@ -145,3 +145,7 @@ coverage
 #!.docs/app/typedoc-sidebar.json
 test/__snapshots__
 localdb
+
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md

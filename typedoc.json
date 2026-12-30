@@ -1,5 +1,13 @@
 {
-  "entryPoints": ["./src/*"],
+  "entryPoints": [
+    "./src/index.ts",
+    "./src/browser.ts",
+    "./src/engines/node/index.ts",
+    "./src/engines/web/index.ts",
+    "./src/engines/memory/index.ts",
+    "./src/engines/sqlite/index.ts",
+    "./src/engines/redis/index.ts"
+  ],
   "entryPointStrategy": "resolve",
   "out": "./.docs/app",
   "docsRoot": "./.docs",

@@ -1,9 +1,83 @@
 {
   "name": "@heliomarpm/kvs",
   "version": "1.3.0",
-  "description": "A simple and robust KeyValues Storage's library",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "description": "Multi-engine key-value storage for Node.js and browsers (JSON, IndexedDB, WebStorage, SQLite, Redis)",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "browser": {
+        "import": {
+          "types": "./dist/browser.d.mts",
+          "default": "./dist/browser.mjs"
+        },
+        "require": {
+          "types": "./dist/browser.d.cts",
+          "default": "./dist/browser.cjs"
+        }
+      },
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.mts",
+        "default": "./dist/node.mjs"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    },
+    "./web": {
+      "import": {
+        "types": "./dist/web.d.mts",
+        "default": "./dist/web.mjs"
+      },
+      "require": {
+        "types": "./dist/web.d.cts",
+        "default": "./dist/web.cjs"
+      }
+    },
+    "./memory": {
+      "import": {
+        "types": "./dist/memory.d.mts",
+        "default": "./dist/memory.mjs"
+      },
+      "require": {
+        "types": "./dist/memory.d.cts",
+        "default": "./dist/memory.cjs"
+      }
+    },
+    "./sqlite": {
+      "import": {
+        "types": "./dist/sqlite.d.mts",
+        "default": "./dist/sqlite.mjs"
+      },
+      "require": {
+        "types": "./dist/sqlite.d.cts",
+        "default": "./dist/sqlite.cjs"
+      }
+    },
+    "./redis": {
+      "import": {
+        "types": "./dist/redis.d.mts",
+        "default": "./dist/redis.mjs"
+      },
+      "require": {
+        "types": "./dist/redis.d.cts",
+        "default": "./dist/redis.cjs"
+      }
+    }
+  },
   "author": {
     "name": "Heliomar P. Marques",
     "email": "heliomarpm@proton.me",
@@ -17,6 +91,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heliomarpm/keyvalues-storage.git"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "files": [
     "dist/**/*"
@@ -34,7 +111,15 @@
     "db",
     "localdb",
     "store",
-    "storage"
+    "storage",
+    "browser",
+    "indexeddb",
+    "localstorage",
+    "sqlite",
+    "redis",
+    "memory",
+    "typescript",
+    "esm"
   ],
   "scripts": {
     "check": "biome check --write --files-ignore-unknown=true",
@@ -44,9 +129,8 @@
     "test:c": "vitest --no-watch --coverage",
     "prepare": "husky && echo 'Hooks configurados!'",
     "commit": "git-cz",
-    "prebuild": "rimraf dist",
-    "build": "tsc -p tsconfig.prod.json",
-    "release:test": "semantic-release --dry-run --no-ci",
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
     "predocs": "typedoc",
     "docs": "vitepress build .docs",
     "docs:dev": "npm run predocs && vitepress dev .docs",
@@ -54,31 +138,27 @@
     "postclean": "npm cache clean --force"
   },
   "dependencies": {
-    "lodash": "^4.17.21",
-    "write-file-atomic": "^6.0.0"
+    "write-file-atomic": "^8.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.6",
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/git": "^10.0.1",
-    "@semantic-release/github": "^11.0.3",
-    "@types/lodash": "^4.17.16",
-    "@types/node": "^24.0.8",
+    "@biomejs/biome": "^2.6.12",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.12",
     "@types/write-file-atomic": "^4.0.3",
-    "@vitest/coverage-v8": "^3.2.4",
-    "commitizen": "^4.3.1",
-    "cz-conventional-changelog": "^3.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "commitizen": "^6.1.1",
+    "cz-conventional-changelog": "^6.1.3",
+    "fake-indexeddb": "^6.2.9",
     "husky": "^9.1.7",
-    "lint-staged": "^16.1.2",
-    "rimraf": "^6.0.1",
-    "semantic-release": "^24.2.5",
-    "typedoc": "^0.28.5",
-    "typedoc-vitepress-theme": "^1.1.2",
-    "vitepress": "^1.6.3",
-    "vitest": "^3.2.4"
+    "lint-staged": "^17.7.1",
+    "rimraf": "^6.1.7",
+    "tsdown": "^0.23.13",
+    "typedoc": "^0.28.20",
+    "typedoc-vitepress-theme": "^1.1.4",
+    "typescript": "^6.0.3",
+    "vitepress": "^1.6.4",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{ts,js,mts,json,jsonc,yml}": [

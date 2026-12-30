@@ -1,92 +1,99 @@
+import type { StorageEngine } from "../engines/types";
+
+export type { StorageEngine };
+
 /**
- * `Options` types contain all the configuration options for
- * Options that can be set in the constructor of KeyValues Class
+ * Configuration options accepted by the {@link KeyValues} constructor.
  *
  * @example
+ * ```ts
+ * import { KeyValues } from "@heliomarpm/kvs";
  *
- * ```js
- * const kvs = new KeyValues({fileName: 'config.json'})
+ * const kvs = new KeyValues({
+ * 	dir: "config",
+ * 	fileName: "settings.json",
+ * 	prettify: true,
+ * 	numSpaces: 2,
+ * });
  * ```
  *
  * @category Types
  */
 export type Options = {
 	/**
-	 * Whether or not to save the settings file atomically.
+	 * Whether to save the JSON file atomically using `write-file-atomic` (Node.js `FileStorageEngine`).
 	 *
 	 * @default true
 	 */
 	atomicSave: boolean;
 
 	/**
-	 * The path to the settings directory.
-	 * Defaults to your app's user data direcory.
+	 * Directory path for the JSON file (`FileStorageEngine`) or database name (`IndexedDBStorageEngine`).
 	 *
 	 * @default "localdb"
 	 */
 	dir?: string;
 
-	// /**
-	//  * A custom Electron instance to use. Great for testing!
-	//  */
-	// electron?: typeof Electron;
-
 	/**
-	 * The name of the settings file that will be saved to the disk.
+	 * Name of the JSON file (`FileStorageEngine`) or record key (`IndexedDBStorageEngine`).
 	 *
 	 * @default "keyvalues.json"
 	 */
 	fileName: string;
 
 	/**
-	 * Whether or not to prettify the data when it's saved to disk.
+	 * Whether to format JSON output with indentation when writing to disk (`FileStorageEngine`).
 	 *
 	 * @default false
 	 */
 	prettify: boolean;
 
 	/**
-	 * The number of spaces to use when stringifying the data
-	 * before saving to disk if `prettify` is set to `true`.
+	 * Number of spaces used for JSON indentation when `prettify` is `true`.
 	 *
 	 * @default 2
 	 */
 	numSpaces: number;
+
+	/**
+	 * Custom {@link StorageEngine} implementation used for persistence.
+	 * Defaults to `FileStorageEngine` on Node.js/Desktop and `IndexedDBStorageEngine` on browsers.
+	 *
+	 * @example
+	 * ```ts
+	 * import { KeyValues } from "@heliomarpm/kvs";
+	 * import { MemoryStorageEngine } from "@heliomarpm/kvs/memory";
+	 *
+	 * const kvs = new KeyValues({ engine: new MemoryStorageEngine() });
+	 * ```
+	 */
+	engine?: StorageEngine;
 };
 
 /**
- * `KeyPath` is a type that represents a key path in a key-value pair.
+ * Represents a nested key path used to read, write, check, or remove values.
  *
- * It can be a string or an array of strings.
+ * Supports dot notation (`"user.name"`), bracket indices (`"rgb[1]"`),
+ * quoted keys (`"['with.dot'].key"`), or string arrays (`["user", "name"]`).
+ *
  * @example
- * ```js
- * const keyPath: KeyPath = "user.name";
- * const keyPathArray: KeyPath = ["user", "name"]; // This type is used to access nested properties in an object.
+ * ```ts
+ * const dotPath: KeyPath = "user.profile.name";
+ * const arrayPath: KeyPath = ["user", "profile", "name"];
  * ```
  *
  * @category Types
- **/
+ */
 export type KeyPath = string | Array<string>;
 
 /**
- * `ValueType` is a type that represents the possible values that can be stored in a key-value pair.
+ * Recursive union of values that can be stored in a key-value entry.
  *
- * It can be null, string, number, boolean, object, DictionaryType, or an array of ValueType.
  * @example
- * ```js
- * await keyValues.set("createdAt", "2023-04-16");
- * await keyValues.set("levels", [1, 2, 3]);
- * await keyValues.set("family, [{ name: "John" }, { name: "Jane" }]);
- * await keyValues.get(); //get all
- * // Output:
- * {
- * 	createdAt: "2023-04-16",
- * 	levels: [1, 2, 3],
- * 	family: [
- * 		{ name: "John" },
- * 		{ name: "Jane" }
- * 	]
- * }
+ * ```ts
+ * await kvs.set("createdAt", "2026-12-30");
+ * await kvs.set("levels", [1, 2, 3]);
+ * await kvs.set("family", [{ name: "John" }, { name: "Jane" }]);
  * ```
  *
  * @category Types
@@ -94,35 +101,21 @@ export type KeyPath = string | Array<string>;
 export type ValueType = null | string | number | boolean | object | DictionaryType | Array<ValueType>;
 
 /**
- * `RecordType` is a type that represents an object with string keys and values of type `T`, where `T` is a subtype of `ValueType`.
+ * Object mapping string keys to values of type `T`.
  *
- * This type is used to define the structure of key-value pairs.
  * @example
- * ```js *
- * await keyValues.set({ createdAt: "2023-04-16" });
- * await keyValues.set({ levels: [1, 2, 3] });
- * await keyValues.set({ family: [{ name: "John" }, { name: "Jane" }] });
- * await keyValues.get(); //get all
- * // Output:
- * {
- * 	createdAt: "2023-04-16",
- * 	levels: [1, 2, 3],
- * 	family: [
- * 		{ name: "John" },
- * 		{ name: "Jane" }
- * 	]
- * }
+ * ```ts
+ * const data: RecordType<string> = { theme: "dark", language: "pt-BR" };
+ * await kvs.set(data);
  * ```
+ *
  * @category Types
  */
 export type RecordType<T extends ValueType> = Record<string, T>;
 
 /**
- * `DictionaryType` is a type that represents an object with string keys and values of type `ValueType`.
+ * Generic string-keyed dictionary whose values satisfy {@link ValueType}.
  *
- * This type is used to define a dictionary-like structure where each key maps to a value of various types.
  * @category Types
- * @internal
- * @ignore
  */
-type DictionaryType = { [key: string]: ValueType };
+export type DictionaryType = { [key: string]: ValueType };
