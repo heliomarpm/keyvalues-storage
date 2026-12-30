@@ -12,6 +12,14 @@ const defaultOptions: Options = {
 };
 
 /** @internal */
+const DEFAULT_VERSION_KEY = "__kvs_version__";
+
+/** @internal */
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+	return typeof value === "object" && value !== null && typeof (value as PromiseLike<unknown>).then === "function";
+}
+
+/** @internal */
 function hasKeys(obj: unknown): boolean {
 	return typeof obj === "object" && obj !== null && Object.keys(obj).length > 0;
 }
@@ -48,6 +56,11 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @internal
 	 */
 	private writeQueue: Promise<void> = Promise.resolve();
+
+	/**
+	 * @internal
+	 */
+	private migrated = false;
 
 	/**
 	 * @internal
@@ -182,11 +195,123 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	}
 
 	/**
+	 * Loads data from the engine, applies `afterLoad`, and runs pending migrations once.
+	 * @internal
+	 */
+	private async loadRaw(): Promise<Record<string, ValueType>> {
+		let data = await this.engine.load();
+		if (this.options.afterLoad) {
+			data = await this.options.afterLoad(data);
+		}
+		if (!this.migrated && this.hasMigrationsConfig()) {
+			data = await this.applyMigrationsAsync(data);
+		}
+		return data;
+	}
+
+	/**
+	 * Applies `beforeSave` and persists data to the engine.
+	 * @internal
+	 */
+	private async saveRaw(data: Record<string, ValueType>): Promise<void> {
+		const payload = this.options.beforeSave ? await this.options.beforeSave(data) : data;
+		return this.engine.save(payload);
+	}
+
+	/**
+	 * Synchronously loads data from the engine, applies `afterLoad`, and runs pending migrations once.
+	 * @internal
+	 */
+	private loadRawSync(): Record<string, ValueType> {
+		let data = this.loadSyncOrThrow();
+		if (this.options.afterLoad) {
+			const transformed = this.options.afterLoad(data);
+			if (isThenable(transformed)) {
+				throw new Error("Async beforeSave/afterLoad hooks cannot be used with synchronous methods.");
+			}
+			data = transformed;
+		}
+		if (!this.migrated && this.hasMigrationsConfig()) {
+			data = this.applyMigrationsSync(data);
+		}
+		return data;
+	}
+
+	/**
+	 * Applies `beforeSave` synchronously and persists data to the engine.
+	 * @internal
+	 */
+	private saveRawSync(data: Record<string, ValueType>): void {
+		let payload = data;
+		if (this.options.beforeSave) {
+			const transformed = this.options.beforeSave(data);
+			if (isThenable(transformed)) {
+				throw new Error("Async beforeSave/afterLoad hooks cannot be used with synchronous methods.");
+			}
+			payload = transformed;
+		}
+		this.saveSyncOrThrow(payload);
+	}
+
+	/** @internal */
+	private hasMigrationsConfig(): boolean {
+		return this.options.schemaVersion !== undefined && this.options.migrations !== undefined;
+	}
+
+	/** @internal */
+	private runMigrations(data: Record<string, ValueType>): { data: Record<string, ValueType>; changed: boolean } {
+		const targetVersion = this.options.schemaVersion as number;
+		const migrations = this.options.migrations ?? {};
+		const versionKey = this.options.versionKey ?? DEFAULT_VERSION_KEY;
+		const currentVersion = typeof data[versionKey] === "number" ? (data[versionKey] as number) : 0;
+
+		if (currentVersion >= targetVersion) {
+			return { data, changed: false };
+		}
+
+		let current = data;
+		const pendingVersions = Object.keys(migrations)
+			.map(Number)
+			.filter((v) => Number.isFinite(v) && v > currentVersion && v <= targetVersion)
+			.sort((a, b) => a - b);
+
+		for (const version of pendingVersions) {
+			const result = migrations[version](current);
+			if (result !== undefined && result !== null) {
+				current = result as Record<string, ValueType>;
+			}
+		}
+
+		current[versionKey] = targetVersion;
+		return { data: current, changed: true };
+	}
+
+	/** @internal */
+	private async applyMigrationsAsync(data: Record<string, ValueType>): Promise<Record<string, ValueType>> {
+		const { data: next, changed } = this.runMigrations(data);
+		this.migrated = true;
+		if (changed) {
+			await this.saveRaw(next);
+		}
+		return next;
+	}
+
+	/** @internal */
+	private applyMigrationsSync(data: Record<string, ValueType>): Record<string, ValueType> {
+		const { data: next, changed } = this.runMigrations(data);
+		this.migrated = true;
+		if (changed) {
+			this.saveRawSync(next);
+		}
+		return next;
+	}
+
+	/**
 	 * Loads data from the active engine with `options.defaults` applied on top of missing keys.
 	 * @internal
 	 */
 	protected async loadWithDefaults(): Promise<Record<string, ValueType>> {
-		const loaded = await this.engine.load();
+		const loaded = await this.loadRaw();
 		return this.applyDefaults(loaded);
 	}
 
@@ -195,7 +320,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @internal
 	 */
 	protected loadSyncWithDefaults(): Record<string, ValueType> {
-		const loaded = this.loadSyncOrThrow();
+		const loaded = this.loadRawSync();
 		return this.applyDefaults(loaded);
 	}
 
@@ -280,9 +405,9 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 			if (args.length === 1) {
 				const [value] = args;
 				const next = value as Record<string, ValueType>;
-				const prev = this.hasListeners() ? await this.engine.load() : undefined;
+				const prev = this.hasListeners() ? await this.loadRaw() : undefined;
 
-				await this.engine.save(next);
+				await this.saveRaw(next);
 				if (prev !== undefined) {
 					this.notifyChanges(prev, next);
 				}
@@ -290,12 +415,12 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 			}
 
 			const [keyPath, value] = args;
-			const obj = await this.engine.load();
+			const obj = await this.loadRaw();
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 
 			setByPath(obj, keyPath, value);
 
-			await this.engine.save(obj);
+			await this.saveRaw(obj);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, obj);
 			}
@@ -338,20 +463,20 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 		if (args.length === 1) {
 			const [value] = args;
 			const next = value as Record<string, ValueType>;
-			const prev = this.hasListeners() ? this.loadSyncOrThrow() : undefined;
+			const prev = this.hasListeners() ? this.loadRawSync() : undefined;
 
-			this.saveSyncOrThrow(next);
+			this.saveRawSync(next);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, next);
 			}
 		} else {
 			const [keyPath, value] = args;
-			const obj = this.loadSyncOrThrow();
+			const obj = this.loadRawSync();
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 
 			setByPath(obj, keyPath, value);
 
-			this.saveSyncOrThrow(obj);
+			this.saveRawSync(obj);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, obj);
 			}
@@ -500,7 +625,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @category Has Methods
 	 */
 	async has(keyPath: KeyPath): Promise<boolean> {
-		const obj = await this.engine.load();
+		const obj = await this.loadRaw();
 		return hasByPath(obj, keyPath);
 	}
 
@@ -518,7 +643,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @category Has Methods
 	 */
 	hasSync(keyPath: KeyPath): boolean {
-		const obj = this.loadSyncOrThrow();
+		const obj = this.loadRawSync();
 		return hasByPath(obj, keyPath);
 	}
 
@@ -553,14 +678,14 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 
 	async unset(keyPath?: KeyPath): Promise<boolean> {
 		return this.enqueueWrite(async () => {
-			const obj = await this.engine.load();
+			const obj = await this.loadRaw();
 
 			if (!hasKeys(obj)) {
 				return false;
 			}
 
 			if (keyPath === undefined) {
-				await this.engine.save({});
+				await this.saveRaw({});
 				if (this.hasListeners()) {
 					this.notifyChanges(obj, {});
 				}
@@ -573,7 +698,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 			unsetByPath(obj, keyPath);
-			await this.engine.save(obj);
+			await this.saveRaw(obj);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, obj);
 			}
@@ -613,14 +738,14 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	unsetSync(keyPath: KeyPath): boolean;
 
 	unsetSync(keyPath?: KeyPath): boolean {
-		const obj = this.loadSyncOrThrow();
+		const obj = this.loadRawSync();
 
 		if (!hasKeys(obj)) {
 			return false;
 		}
 
 		if (keyPath === undefined) {
-			this.saveSyncOrThrow({});
+			this.saveRawSync({});
 			if (this.hasListeners()) {
 				this.notifyChanges(obj, {});
 			}
@@ -633,7 +758,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 
 		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 		unsetByPath(obj, keyPath);
-		this.saveSyncOrThrow(obj);
+		this.saveRawSync(obj);
 		if (prev !== undefined) {
 			this.notifyChanges(prev, obj);
 		}
@@ -658,10 +783,10 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	async merge(partial: Record<string, ValueType>): Promise<void> {
 		return this.enqueueWrite(async () => {
-			const obj = await this.engine.load();
+			const obj = await this.loadRaw();
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 			deepMerge(obj, partial);
-			await this.engine.save(obj);
+			await this.saveRaw(obj);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, obj);
 			}
@@ -681,10 +806,10 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @category Batch Methods
 	 */
 	mergeSync(partial: Record<string, ValueType>): void {
-		const obj = this.loadSyncOrThrow();
+		const obj = this.loadRawSync();
 		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 		deepMerge(obj, partial);
-		this.saveSyncOrThrow(obj);
+		this.saveRawSync(obj);
 		if (prev !== undefined) {
 			this.notifyChanges(prev, obj);
 		}
@@ -708,10 +833,10 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	async batch(updater: (draft: Record<string, ValueType>) => void | Promise<void>): Promise<void> {
 		return this.enqueueWrite(async () => {
-			const draft = await this.engine.load();
+			const draft = await this.loadRaw();
 			const prev = this.hasListeners() ? structuredClone(draft) : undefined;
 			await updater(draft);
-			await this.engine.save(draft);
+			await this.saveRaw(draft);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, draft);
 			}
@@ -734,10 +859,10 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @category Batch Methods
 	 */
 	batchSync(updater: (draft: Record<string, ValueType>) => void): void {
-		const draft = this.loadSyncOrThrow();
+		const draft = this.loadRawSync();
 		const prev = this.hasListeners() ? structuredClone(draft) : undefined;
 		updater(draft);
-		this.saveSyncOrThrow(draft);
+		this.saveRawSync(draft);
 		if (prev !== undefined) {
 			this.notifyChanges(prev, draft);
 		}
@@ -760,7 +885,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	async getOrSet<T extends ValueType>(keyPath: KeyPath, factory: () => T | Promise<T>): Promise<T> {
 		return this.enqueueWrite(async () => {
-			const obj = await this.engine.load();
+			const obj = await this.loadRaw();
 			if (hasByPath(obj, keyPath)) {
 				return getByPath<T>(obj, keyPath) as T;
 			}
@@ -768,7 +893,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 			const value = await factory();
 			setByPath(obj, keyPath, value);
-			await this.engine.save(obj);
+			await this.saveRaw(obj);
 			if (prev !== undefined) {
 				this.notifyChanges(prev, obj);
 			}
@@ -793,7 +918,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 * @category Get Methods
 	 */
 	getOrSetSync<T extends ValueType>(keyPath: KeyPath, factory: () => T): T {
-		const obj = this.loadSyncOrThrow();
+		const obj = this.loadRawSync();
 		if (hasByPath(obj, keyPath)) {
 			return getByPath<T>(obj, keyPath) as T;
 		}
@@ -801,7 +926,7 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
 		const value = factory();
 		setByPath(obj, keyPath, value);
-		this.saveSyncOrThrow(obj);
+		this.saveRawSync(obj);
 		if (prev !== undefined) {
 			this.notifyChanges(prev, obj);
 		}
