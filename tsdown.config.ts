@@ -16,5 +16,7 @@ export default defineConfig({
 	target: "es2022",
 	outDir: "dist",
 	sourcemap: false,
-	external: ["node:sqlite", "node:fs", "node:path", "write-file-atomic"],
+	deps: {
+		neverBundle: ["node:sqlite", "node:fs", "node:path", "write-file-atomic"],
+	},
 });

@@ -229,7 +229,7 @@ describe("KeyValues Default Test", () => {
 
 	it("test get of object complex", () => {
 		const o = kvs.getSync<typeof complex>("complex");
-		expect(o.properties.height).toEqual(20);
+		expect(o?.properties.height).toEqual(20);
 	});
 
 	it("test get<number> object.property.property", () => {
@@ -245,14 +245,14 @@ describe("KeyValues Default Test", () => {
 	it("test set/get of interfae", () => {
 		kvs.setSync<IPerson>("person", person);
 		const r = kvs.getSync<IPerson>("person");
-		expect(r.name).toEqual("John Doe");
+		expect(r?.name).toEqual("John Doe");
 	});
 
 	it("test set/get of array map object", () => {
 		const mapPerson = persons.map((person) => ({ ...person }));
 		kvs.setSync("persons", mapPerson);
 		const r = kvs.getSync<IPerson[]>("persons");
-		expect(r[1].name).toEqual("Jane Doe");
+		expect(r?.[1].name).toEqual("Jane Doe");
 	});
 
 	it("test get of string (person[1].name)", () => {
@@ -262,7 +262,7 @@ describe("KeyValues Default Test", () => {
 
 	it("test get of Record<string, string>(persons[1])", () => {
 		const r = kvs.getSync<Record<string, string>>("persons[1]");
-		expect(r.age).toEqual(33);
+		expect(r?.age).toEqual(33);
 	});
 
 	it("test set/get of array object", () => {

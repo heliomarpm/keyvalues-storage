@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { KeyValues } from "../src";
+import { KeyValues, type ValueType } from "../src";
 
 const TEST_DIR = path.resolve(__dirname, "test-data");
 
@@ -231,19 +231,38 @@ describe("KeyValues", () => {
 
 	it("should reset file path and helper options when resetOptions() is called", () => {
 		const kvs = new KeyValues({ dir: TEST_DIR, fileName: "custom-config.json" });
-		expect(kvs.file()).toBe(path.join(TEST_DIR, "custom-config.json"));
+		expect(kvs.location()).toBe(path.join(TEST_DIR, "custom-config.json"));
+		expect(kvs.file()).toBe(kvs.location());
 
 		kvs.resetOptions();
-		expect(kvs.file()).toBe(path.join("localdb", "keyvalues.json"));
+		expect(kvs.location()).toBe(path.join("localdb", "keyvalues.json"));
+		expect(kvs.file()).toBe(kvs.location());
 	});
 
-	it("should throw a generic error when a non-Error is caught during get()", async () => {
+	it("should expose T | undefined for keyPath lookups and return undefined for empty keyPath", async () => {
+		const kvs = new KeyValues({ dir: TEST_DIR, fileName: "types.json" });
+		await kvs.set("name", "kvs");
+
+		const allAsync = kvs.get();
+		const byKeyAsync = kvs.get<string>("name");
+		const allSync = kvs.getSync();
+		const byKeySync = kvs.getSync<number>("count");
+
+		expectTypeOf(allAsync).toEqualTypeOf<Promise<Record<string, ValueType>>>();
+		expectTypeOf(byKeyAsync).toEqualTypeOf<Promise<string | undefined>>();
+		expectTypeOf(allSync).toEqualTypeOf<Record<string, ValueType>>();
+		expectTypeOf(byKeySync).toEqualTypeOf<number | undefined>();
+
+		expect(await kvs.get("")).toBeUndefined();
+		expect(kvs.getSync("")).toBeUndefined();
+	});
+
+	it("should propagate errors directly from get() uniformly with getSync()", async () => {
 		const kvs = new KeyValues({ dir: TEST_DIR });
 		// biome-ignore lint/complexity/useLiteralKeys: needed for dynamic property access in test
 		vi.spyOn(kvs["engine"], "load").mockRejectedValue("a plain string error");
 
-		// Verificamos se o bloco `catch` que trata erros genéricos é acionado
-		await expect(kvs.get()).rejects.toThrow("Failed to get value: Unknown error");
+		await expect(kvs.get()).rejects.toBe("a plain string error");
 	});
 
 	describe("Custom StorageEngine", () => {

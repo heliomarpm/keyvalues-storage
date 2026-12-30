@@ -28,6 +28,7 @@ export function runEngineContractTests(options: EngineContractOptions): void {
 		});
 
 		it("starts empty and supports async CRUD lifecycle", async () => {
+			expect(kvs.location()).toBe(kvs.file());
 			expect(await kvs.get()).toEqual({});
 			expect(await kvs.has("missing")).toBe(false);
 

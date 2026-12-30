@@ -103,8 +103,18 @@ export class KeyValuesBase {
 	 *
 	 * @category Auxiliary Methods
 	 */
-	file(): string {
+	location(): string {
 		return this.engine.getLocation?.() ?? "";
+	}
+
+	/**
+	 * Returns the backing storage location.
+	 *
+	 * @deprecated Use {@link location} instead. Scheduled for removal in v3.0.
+	 * @category Auxiliary Methods
+	 */
+	file(): string {
+		return this.location();
 	}
 
 	/**
@@ -183,29 +193,21 @@ export class KeyValuesBase {
 	 *
 	 * @category Get Methods
 	 */
-	async get<T extends ValueType>(): Promise<T>;
+	async get<T extends ValueType = Record<string, ValueType>>(): Promise<T>;
 
 	/**
 	 * Gets the value at the given key path.
 	 *
 	 * @category Get Methods
 	 */
-	async get<T extends ValueType>(keyPath: KeyPath): Promise<T>;
+	async get<T extends ValueType>(keyPath: KeyPath): Promise<T | undefined>;
 
-	async get<T extends ValueType>(keyPath?: KeyPath): Promise<T> {
-		try {
-			const obj = await this.engine.load();
-			if (keyPath) {
-				return getByPath<T>(obj, keyPath) as T;
-			}
-			return obj as T;
-		} catch (error) {
-			if (error instanceof Error) {
-				throw new Error(`Failed to get value: ${error.message}`);
-			}
-
-			throw new Error("Failed to get value: Unknown error");
+	async get<T extends ValueType = Record<string, ValueType>>(keyPath?: KeyPath): Promise<T | undefined> {
+		const obj = await this.engine.load();
+		if (keyPath !== undefined) {
+			return getByPath<T>(obj, keyPath);
 		}
+		return obj as T;
 	}
 
 	/**
@@ -213,20 +215,20 @@ export class KeyValuesBase {
 	 *
 	 * @category Get Methods
 	 */
-	getSync<T extends ValueType>(): T;
+	getSync<T extends ValueType = Record<string, ValueType>>(): T;
 
 	/**
 	 * Gets the value at the given key path synchronously.
 	 *
 	 * @category Get Methods
 	 */
-	getSync<T extends ValueType>(keyPath: KeyPath): T;
+	getSync<T extends ValueType>(keyPath: KeyPath): T | undefined;
 
-	getSync<T extends ValueType>(keyPath?: KeyPath): T {
+	getSync<T extends ValueType = Record<string, ValueType>>(keyPath?: KeyPath): T | undefined {
 		const obj = this.loadSyncOrThrow();
 
-		if (keyPath) {
-			return getByPath<T>(obj, keyPath) as T;
+		if (keyPath !== undefined) {
+			return getByPath<T>(obj, keyPath);
 		}
 
 		return obj as T;
