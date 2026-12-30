@@ -211,16 +211,26 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 | Method | Description
 | --- | ---
 | `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options (including `engine`)
-| `file(): string` | Returns the backing storage location (file path, storage key, or database identifier)
+| `location(): string` | Returns the backing storage location (file path, storage key, or database identifier)
+| `file(): string` | **@deprecated** — use `location()` instead (scheduled for removal in v3.0)
 | `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options
 | `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously
 | `hasSync(keyPath): boolean` | Checks if a key path exists synchronously
-| `get<T>(keyPath?): Promise<T>` | Gets the value at a specific key path asynchronously
-| `getSync<T>(keyPath?): T` | Gets the value at a specific key path synchronously
+| `get<T>(keyPath?): Promise<T>` / `Promise<T \| undefined>` | Gets all values (`Promise<T>`) or the value at a specific key path (`Promise<T \| undefined>`) asynchronously
+| `getSync<T>(keyPath?): T` / `T \| undefined` | Gets all values (`T`) or the value at a specific key path (`T \| undefined`) synchronously
 | `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously
 | `setSync<T>(...args): void` | Sets a value at a specific key path synchronously
 | `unset(keyPath?): Promise<boolean>` | Removes a key-value pair (or all keys when omitted) asynchronously
 | `unsetSync(keyPath?): boolean` | Removes a key-value pair (or all keys when omitted) synchronously
+
+## 🔄 Migration Guide (v1.x → v2.0)
+
+1. **Node.js `>=22` required:** update your runtime to Node.js 22 or newer (`engines.node: ">=22"`).
+2. **`get(keyPath)` / `getSync(keyPath)` return `T | undefined`:** handle possible `undefined` values when looking up a key path (`const name = await kvs.get<string>("user.name")`). Calling `get()` / `getSync()` with no arguments still returns the full object.
+3. **Uniform error propagation:** `get()` no longer wraps thrown errors in `"Failed to get value: ..."`. Both async and sync methods now propagate the original error directly.
+4. **`location()` replaces `file()`:** migrate calls from `kvs.file()` to `kvs.location()`. `file()` remains available as a `@deprecated` alias and will be re-evaluated for removal in `v3.0`.
+5. **Safe `unset(keyPath)` behavior:** passing an empty or missing key path (`""`, `[]`, or a nonexistent key) now returns `false` without rewriting or wiping the store.
+6. **Zero `lodash` dependency:** nested path access now uses an internal helper that blocks prototype pollution segments (`__proto__`, `constructor`, `prototype`).
 
 ## 📦 Project Scripts
 

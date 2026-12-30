@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** em desenvolvimento | **Progresso:** 15/19 (78%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 19/19 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -15,29 +15,15 @@
 
 ### Alta Prioridade
 
-- [ ] **T-016 · P1 · Tipar retorno de `get(keyPath)` e `getSync(keyPath)` como `T | undefined` (v2.0)**
-  - Origem: adr ADR-001 | Dep.: T-015
-  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
-  - DoD: overloads com `keyPath` retornam `Promise<T | undefined>` / `T | undefined`; chamadas sem argumento preservam retorno do objeto completo; testes de tipo (`tsc --noEmit`) e unitários passam.
-
-- [ ] **T-017 · P1 · Padronizar propagação de erros entre métodos sync e async removendo wrapper de `get()` (v2.0)**
-  - Origem: adr ADR-001 | Dep.: T-015
-  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
-  - DoD: remover wrapper `"Failed to get value: ..."` em `get()`; erros de engine/parse propagam de forma uniforme entre sync e async; testes atualizados cobrem o comportamento.
+(nenhuma)
 
 ### Média Prioridade
 
-- [ ] **T-018 · P2 · Adicionar `location(): string` como método canônico e marcar `file(): string` como `@deprecated` (v2.0)**
-  - Origem: adr ADR-001 | Dep.: T-015
-  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [ADR-001.md](../docs/adr/ADR-001.md)
-  - DoD: `location()` retorna `this.engine.getLocation?.() ?? ""`; `file()` delega para `location()` com tag JSDoc `@deprecated`; testes validam paridade entre ambos.
+(nenhuma)
 
 ### Baixa Prioridade
 
-- [ ] **T-019 · P3 · Escrever guia de migração v1 -> v2 e reavaliar remoção de `file()` na v3.0**
-  - Origem: adr ADR-001 | Dep.: T-016, T-017, T-018
-  - Ref: [README.md](../README.md), [ADR-001.md](../docs/adr/ADR-001.md)
-  - DoD: seção de migração v1 → v2 documentada (tipagem `T | undefined`, erros uniformes e `location()` vs `file()`), com checklist de revisão para v3.0.
+(nenhuma)
 
 ## Rascunhos
 
@@ -46,6 +32,22 @@
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
 
 ## Concluídas recentemente
+
+- [x] **T-019 · P3 · Escrever guia de migração v1 -> v2 e reavaliar remoção de `file()` na v3.0** (2026-12-30)
+  - Arquivos: [README.md](../README.md)
+  - Evidência: seção `Migration Guide (v1.x → v2.0)` e tabela de métodos atualizadas cobrindo Node `>=22`, `T | undefined`, erros uniformes, `location()`/`file()` `@deprecated`, `unset()` seguro e remoção de `lodash`.
+
+- [x] **T-018 · P2 · Adicionar `location(): string` como método canônico e marcar `file(): string` como `@deprecated` (v2.0)** (2026-12-30)
+  - Arquivos: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [engineContract.ts](../test/engines/engineContract.ts), [keyvalues.test.ts](../test/keyvalues.test.ts)
+  - Evidência: `location()` implementado e `file()` marcado `@deprecated` delegando a `location()`; 122/122 testes passaram.
+
+- [x] **T-017 · P1 · Padronizar propagação de erros entre métodos sync e async removendo wrapper de `get()` (v2.0)** (2026-12-30)
+  - Arquivos: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [keyvalues.test.ts](../test/keyvalues.test.ts)
+  - Evidência: wrapper `"Failed to get value: ..."` removido de `get()`; teste confirma propagação direta do erro original (122/122 testes passaram).
+
+- [x] **T-016 · P1 · Tipar retorno de `get(keyPath)` e `getSync(keyPath)` como `T | undefined` (v2.0)** (2026-12-30)
+  - Arquivos: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [keyvalues.test.ts](../test/keyvalues.test.ts), [index.test.ts](../test/index.test.ts)
+  - Evidência: overloads com `keyPath` retornam `Promise<T | undefined>` / `T | undefined`; `expectTypeOf`, `tsc --noEmit` e 122/122 testes passaram.
 
 - [x] **T-015 · P3 · Avaliar ajustes de contrato para v2.0 (`T | undefined`, política de erros e `file()`/`location()`)** (2026-12-30)
   - Arquivos: [ADR-001.md](../docs/adr/ADR-001.md), [README.md](../docs/adr/README.md), [DECISIONS.md](./DECISIONS.md)
