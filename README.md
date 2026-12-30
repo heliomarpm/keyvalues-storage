@@ -31,7 +31,7 @@ You should consider using KeyValues Storage when you need:
 4. 🧩 Nested object support with dot notation access ('user.profile.name').
 5. 🧪 Built-in support for both synchronous and asynchronous APIs. 
 6. 🛡️ Safe and atomic writes to prevent file corruption.
-7. 📦 Minimal dependencies (just lodash and write-file-atomic).
+7. 📦 Minimal dependencies (only `write-file-atomic` for Node.js atomic writes; zero dependencies in browser bundles).
 
 ### 💡 It's a great fit for:
 
@@ -216,8 +216,8 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 | `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options
 | `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously
 | `hasSync(keyPath): boolean` | Checks if a key path exists synchronously
-| `get<T>(keyPath?): Promise<T>` / `Promise<T \| undefined>` | Gets all values (`Promise<T>`) or the value at a specific key path (`Promise<T \| undefined>`) asynchronously
-| `getSync<T>(keyPath?): T` / `T \| undefined` | Gets all values (`T`) or the value at a specific key path (`T \| undefined`) synchronously
+| `get<T>(keyPath?): Promise<T \| undefined>` | Gets all values (`Promise<T>`) or the value at a specific key path (`Promise<T \| undefined>`) asynchronously
+| `getSync<T>(keyPath?): T \| undefined` | Gets all values (`T`) or the value at a specific key path (`T \| undefined`) synchronously
 | `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously
 | `setSync<T>(...args): void` | Sets a value at a specific key path synchronously
 | `unset(keyPath?): Promise<boolean>` | Removes a key-value pair (or all keys when omitted) asynchronously
@@ -319,6 +319,6 @@ Feel free to use, customize, and extend these features in your own development e
 [url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage/badge
 [url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage
 
-[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/codelens-ai/dev/typescript
-[url-license]: https://github.com/heliomarpm/codelens-ai/blob/main/LICENSE
+[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/dev/typescript
+[url-license]: https://github.com/heliomarpm/keyvalues-storage/blob/main/LICENSE
 [url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg
