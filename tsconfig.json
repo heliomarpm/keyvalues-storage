@@ -3,7 +3,7 @@
     "strict": true,
     "useDefineForClassFields": true,
     "forceConsistentCasingInFileNames": true,
-    "target": "ES6",
+    "target": "ES2022",
     "module": "CommonJS",
     "outDir": "./dist",
     "rootDir": "./src",

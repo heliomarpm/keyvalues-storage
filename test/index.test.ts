@@ -151,7 +151,7 @@ describe("KeyValues Default Test", () => {
 		expect(kvs.getSync<string[]>("recArray")).toStrictEqual(["Heliomar", "Marques"]);
 	});
 
-	it("test set/get property Array", () => {
+	it("test set/get property settings string", () => {
 		kvs.setSync("settings", "pt-BR");
 
 		expect(kvs.getSync("language")).toBeUndefined();
@@ -175,7 +175,7 @@ describe("KeyValues Default Test", () => {
 		expect(kvs.getSync<object>("settings")).toMatchObject({ language: "pt-BR", theme: "dark" });
 	});
 
-	it("test set/get property nested field", () => {
+	it("test set/get property replace nested object", () => {
 		const theme = { default: "dark" };
 		kvs.setSync("settings", theme);
 		expect(kvs.getSync<object>("settings")).toMatchObject(theme);
@@ -229,7 +229,7 @@ describe("KeyValues Default Test", () => {
 
 	it("test get of object complex", () => {
 		const o = kvs.getSync<typeof complex>("complex");
-		expect(o.properties.height).toEqual(20);
+		expect(o?.properties.height).toEqual(20);
 	});
 
 	it("test get<number> object.property.property", () => {
@@ -245,14 +245,14 @@ describe("KeyValues Default Test", () => {
 	it("test set/get of interfae", () => {
 		kvs.setSync<IPerson>("person", person);
 		const r = kvs.getSync<IPerson>("person");
-		expect(r.name).toEqual("John Doe");
+		expect(r?.name).toEqual("John Doe");
 	});
 
 	it("test set/get of array map object", () => {
 		const mapPerson = persons.map((person) => ({ ...person }));
 		kvs.setSync("persons", mapPerson);
-		const r = kvs.getSync<IPerson[]>("persons")!;
-		expect(r[1].name).toEqual("Jane Doe");
+		const r = kvs.getSync<IPerson[]>("persons");
+		expect(r?.[1].name).toEqual("Jane Doe");
 	});
 
 	it("test get of string (person[1].name)", () => {
@@ -261,13 +261,13 @@ describe("KeyValues Default Test", () => {
 	});
 
 	it("test get of Record<string, string>(persons[1])", () => {
-		const r = kvs.getSync<Record<string, string>>("persons[1]")!;
-		expect(r.age).toEqual(33);
+		const r = kvs.getSync<Record<string, string>>("persons[1]");
+		expect(r?.age).toEqual(33);
 	});
 
 	it("test set/get of array object", () => {
 		kvs.setSync("persons_index", [{ ...persons }]);
-		const r = kvs.getSync<IPerson[]>("persons_index")!;
+		const r = kvs.getSync<IPerson[]>("persons_index");
 		expect(r).toStrictEqual([{ ...persons }]);
 	});
 
@@ -322,7 +322,7 @@ describe("KeyValues Default Test", () => {
 	});
 
 	it("test unset undefined propertie", () => {
-		expect(kvs.unsetSync("undefined")).toBeTruthy();
+		expect(kvs.unsetSync("undefined")).toBeFalsy();
 	});
 
 	it("test unset/get ", () => {
@@ -335,12 +335,11 @@ describe("KeyValues Default Test", () => {
 		expect(kvs.getSync()).toEqual({});
 	});
 
-	it("test unsetAll/get all", () => {
+	it("test unsetAll/get all", async () => {
 		kvs.setSync("novoItem", true);
 		expect(kvs.getSync("novoItem")).toBeTruthy();
 
-		kvs.unset().then(() => {
-			expect(kvs.get()).resolves.toEqual({});
-		});
+		await kvs.unset();
+		await expect(kvs.get()).resolves.toEqual({});
 	});
 });

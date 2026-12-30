@@ -1,65 +1,55 @@
 <div id="top" align="center" style="text-align:center;">
-<h1>
-  <img src="./logo.png" alt="KeyValues Storage" width="128" />
-  <br> KeyValues Storage <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+  <p>🇺🇸 English | 🇧🇷 <a href="README.pt-Br.md">Português</a></p>
 
-  [![DeepScan grade][url-deepscan-badge]][url-deepscan]
-  [![CodeFactor][url-codefactor-badge]][url-codefactor]
-  [![Test][url-test-badge]][url-test]
-  [![Coverage][url-coverage-badge]][url-coverage-report]
+  <img src="https://raw.githubusercontent.com/heliomarpm/keyvalues-storage/main/logo.png" alt="KeyValues Storage" width="128" />
+  <h1>
+    KeyValues Storage <a href="https://navto.me/heliomarpm" target="_blank"><img src="https://navto.me/assets/navigatetome-brand.png" width="32"/></a>
+  </h1>
 
-  [![NPM version][url-npm-badge]][url-npm]
-  [![Downloads][url-downloads-badge]][url-downloads]
-  
-</h1>
+[![CodeFactor][url-codefactor-badge]][url-codefactor]
+[![Test][url-test-badge]][url-test]
+[![Coverage][url-coverage-badge]][url-coverage-report]
+[![License][url-license-badge]][url-license]
 
-<div class="badges">
-
-  [![PayPal][url-paypal-badge]][url-paypal]
-  [![Ko-fi][url-kofi-badge]][url-kofi]
-  [![Liberapay][url-liberapay-badge]][url-liberapay]
-  [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
-  
-</div>
 </div>
 
 <!-- ![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash) -->
 <!-- ![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic) -->
 <!-- ![jest](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/dev/jest) -->
 
-## 📚 Summary
+## 📚 About
 
-`KeyValues Storage` is a lightweight, file-based utility for managing key-value pairs using JSON. It offers intuitive methods for reading, writing, checking, and deleting values — all with support for both synchronous and asynchronous operations.
+`KeyValues Storage` is a lightweight, extensible library for managing key-value pairs across multiple storage engines (local JSON file, IndexedDB, WebStorage, in-memory, SQLite, and Redis). It offers an intuitive API for reading, writing, checking, and deleting values — with support for both synchronous and asynchronous operations.
 
 ## ❓When Should You Use This Library?
 
 You should consider using KeyValues Storage when you need:
 
 1. ✅ A simple and lightweight key-value store without the overhead of a full database.
-2. 🗂️ To persist configuration or state in local .json files.
+2. 🗂️ To persist configuration or state in local `.json` files (Node.js/Desktop), `IndexedDB`/`localStorage`/`sessionStorage` (Browser), in-memory, `SQLite`, or `Redis`.
 3. 🚀 Quick read/write operations for small or medium-sized data.
-4. 🧩 Nested object support with dot notation access ('user.profile.name').
-5. 🧪 Built-in support for both synchronous and asynchronous APIs. 
-6. 🛡️ Safe and atomic writes to prevent file corruption.
-7. 📦 Minimal dependencies (just lodash and write-file-atomic).
+4. 🧩 Nested object support with dot notation (`'user.profile.name'`), arrays, and indices (`'items[0].name'`).
+5. 🧪 Built-in support for both synchronous and asynchronous APIs (when supported by the engine).
+6. 🛡️ Safe and atomic writes on Node.js to prevent file corruption.
+7. 📦 Minimal dependencies (only `write-file-atomic` for Node.js atomic writes; zero dependencies in browser bundles).
 
 ### 💡 It's a great fit for:
 
 - Desktop apps (Electron, Tauri, etc.)
+- Web apps (IndexedDB, `localStorage`, and `sessionStorage`)
 - Low-traffic web servers or services
 - Caching user preferences
-- Storing app metadata
-- Configuration files
-- Testing and development tools
-- CLI Tools
+- Storing app metadata and configuration files
+- Testing, development, and CLI tools
 
 ## 🚀 Main Features
 
-- Manage key-value pairs in a persistent JSON file
-- Support for nested key paths
-- Multiple instances with different file names
-- Sync and async methods
-- Atomic writes and optional formatting
+- Manage key-value pairs with pluggable storage engines
+- Nested key paths with prototype pollution protection (`__proto__`, `constructor`, `prototype`)
+- Multiple instances with independent files, keys, or databases
+- Sync and async methods with an internal write queue to prevent lost updates
+- Atomic writes and optional JSON formatting on Node.js
+- Dual ESM/CJS packaging with tree-shaking and isolated Node.js imports for web bundlers
 
 ## 🔧 Usage
 
@@ -77,6 +67,7 @@ yarn add @heliomarpm/kvs
 // Default options
 {
   atomicSave: true,
+  dir: 'localdb',
   fileName: 'keyvalues.json',
   prettify: false,
   numSpaces: 2
@@ -87,9 +78,9 @@ yarn add @heliomarpm/kvs
 import { KeyValues } from '@heliomarpm/kvs';
 
 // Create a new instance of KeyValues with or without custom options
-const kvs = new KeyValues()
-//or 
-const kvs = new KeyValues({ fileName: 'config.json',  prettify: true });
+const kvs = new KeyValues();
+// or with custom options:
+// const kvs = new KeyValues({ fileName: 'config.json', prettify: true });
 
 const color =
 {
@@ -98,30 +89,30 @@ const color =
     "hex": "#003BE6",
     "rgb": [0, 179, 230]
   }
-}
+};
 
 // Set a key-value
 kvs.setSync(['settings', 'language'], "pt-Br");
-kvs.getSync(['settings', 'language'])	
+kvs.getSync(['settings', 'language']);
 // => 'pt-Br'
 
 // Set/Add a key settings
 kvs.setSync("settings.default", "en");
-kvs.getSync("settings")
+kvs.getSync("settings");
 // => { "language": "pt-Br", "default": "en" }
 
-kvs.getSync();	
+kvs.getSync();
 // => { "settings": { "language": "pt-Br", "default": "en" } }
 
 // replace key settings
 kvs.setSync("settings", { theme: "dark"});
-kvs.getSync("settings")
+kvs.getSync("settings");
 // => { "theme": "dark" }
 
 // Added a new key-value
 kvs.setSync("color", color);
 kvs.getSync();
-// => { "theme": "dark", "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
+// => { "settings": { "theme": "dark" }, "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
 // Replace all key-values
 kvs.setSync(color);
@@ -135,7 +126,7 @@ kvs.getSync();
 
 // Set a new key-values
 kvs.setSync("color", color);
-kvs.getSync();	
+kvs.getSync();
 // => { "color": { "name": "cerulean", "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
 kvs.getSync("color.name")
@@ -165,10 +156,10 @@ const exists = await kvs.has("color.name");
 
 // Remove a key-value pair
 await kvs.unset("color.name");
-await kvs.get(); 
-// => { "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } }
+await kvs.get();
+// => { "color": { "code": { "rgb": [0, 179, 230], "hex": "#003BE6" } } }
 
-const exists = kvs.hasSync("color.name");
+const stillExists = kvs.hasSync("color.name");
 // => false
 
 kvs.unset().then(() => {
@@ -180,83 +171,120 @@ kvs.unset().then(() => {
 
 See the [API documentation](https://heliomarpm.github.io/keyvalues-storage) for a complete list of available functions and their signatures.
 
+### 🔌 Storage Engines (Node.js `>=22` & Browser)
+
+`@heliomarpm/kvs` supports pluggable storage engines via `options.engine` and ships dedicated entrypoints so Node.js dependencies never leak into browser bundles:
+
+| Entrypoint | Environment | Default / Exported Engines |
+| --- | --- | --- |
+| `@heliomarpm/kvs` | Node.js / Desktop | `KeyValues` (defaults to `FileStorageEngine`) |
+| `@heliomarpm/kvs` (`browser` condition) | Browser | `KeyValues` (defaults to `IndexedDBStorageEngine`) |
+| `@heliomarpm/kvs/node` | Node.js / Desktop | `FileStorageEngine` (JSON file with atomic writes) |
+| `@heliomarpm/kvs/web` | Browser | `IndexedDBStorageEngine` (async-only), `WebStorageEngine` (`localStorage` / `sessionStorage`) |
+| `@heliomarpm/kvs/memory` | Universal | `MemoryStorageEngine` (in-memory, zero I/O) |
+| `@heliomarpm/kvs/sqlite` | Node.js `>=22` | `SQLiteStorageEngine` (built-in `node:sqlite`, zero external deps) |
+| `@heliomarpm/kvs/redis` | Node.js / Edge | `RedisStorageEngine` (accepts any `RedisClientLike` client) |
+
+```typescript
+import { KeyValues } from "@heliomarpm/kvs";
+import { MemoryStorageEngine } from "@heliomarpm/kvs/memory";
+import { WebStorageEngine } from "@heliomarpm/kvs/web";
+import { SQLiteStorageEngine } from "@heliomarpm/kvs/sqlite";
+import { RedisStorageEngine } from "@heliomarpm/kvs/redis";
+
+// In-memory (tests, edge workers)
+const mem = new KeyValues({ engine: new MemoryStorageEngine() });
+
+// Browser localStorage / sessionStorage
+const web = new KeyValues({ engine: new WebStorageEngine({ storage: "local", key: "app" }) });
+
+// SQLite (built-in node:sqlite on Node.js 22+)
+const sqlite = new KeyValues({ engine: new SQLiteStorageEngine({ filename: "localdb/app.sqlite" }) });
+
+// Redis (bring your own client: redis, ioredis, @upstash/redis)
+// const redisClient = createClient(); // e.g. from "redis" or "ioredis"
+const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClient, key: "app" }) });
+```
+
+> **Note:** Strictly asynchronous engines (`IndexedDBStorageEngine`, `RedisStorageEngine`) throw a descriptive error if `*Sync()` methods are called.
+
 ### 🧪 Methods
 
-| Method | Description |
-|--------|-----------|
- `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options.
- `file(): string` | Returns the path to the JSON file.
- `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options.
- `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously.
- `hasSync(keyPath): boolean` | Checks if a key path exists synchronously.
- `get<T>(keyPath?): Promise<T>` | Gets the value at a specific key path asynchronously.
- `getSync<T>(keyPath?): T` | Gets the value at a specific key path synchronously.
- `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously.
- `setSync<T>(...args): void` | Sets a value at a specific key path synchronously.
- `unset(keyPath?): Promise<void>` | Removes a key-value pair at a specific key path asynchronously.
- `unsetSync(keyPath?): void` |Removes a key-value pair at a specific key path synchronously.
+| Method | Description
+| --- | ---
+| `constructor(options?)` | Initializes a new instance of the `KeyValues` class with optional custom options (including `engine`)
+| `location(): string` | Returns the backing storage location (file path, storage key, or database identifier)
+| `file(): string` | **@deprecated** — use `location()` instead (scheduled for removal in v3.0)
+| `resetOptions(): void` | Resets the configuration of the `KeyValues` instance to default options
+| `has(keyPath): Promise<boolean>` | Checks if a key path exists asynchronously
+| `hasSync(keyPath): boolean` | Checks if a key path exists synchronously
+| `get<T>(keyPath?): Promise<T \| undefined>` | Gets all values (`Promise<T>`) or the value at a specific key path (`Promise<T \| undefined>`) asynchronously
+| `getSync<T>(keyPath?): T \| undefined` | Gets all values (`T`) or the value at a specific key path (`T \| undefined`) synchronously
+| `set<T>(...args): Promise<void>` | Sets a value at a specific key path asynchronously
+| `setSync<T>(...args): void` | Sets a value at a specific key path synchronously
+| `unset(keyPath?): Promise<boolean>` | Removes a key-value pair (or all keys when omitted) asynchronously
+| `unsetSync(keyPath?): boolean` | Removes a key-value pair (or all keys when omitted) synchronously
 
+## 🔄 Migration Guide (v1.x → v2.0)
+
+1. **Node.js `>=22` required:** update your runtime to Node.js 22 or newer (`engines.node: ">=22"`).
+2. **`get(keyPath)` / `getSync(keyPath)` return `T | undefined`:** handle possible `undefined` values when looking up a key path (`const name = await kvs.get<string>("user.name")`). Calling `get()` / `getSync()` with no arguments still returns the full object.
+3. **Uniform error propagation:** `get()` no longer wraps thrown errors in `"Failed to get value: ..."`. Both async and sync methods now propagate the original error directly.
+4. **`location()` replaces `file()`:** migrate calls from `kvs.file()` to `kvs.location()`. `file()` remains available as a `@deprecated` alias and will be re-evaluated for removal in `v3.0`.
+5. **Safe `unset(keyPath)` behavior:** passing an empty or missing key path (`""`, `[]`, or a nonexistent key) now returns `false` without rewriting or wiping the store.
+6. **Zero `lodash` dependency:** nested path access now uses an internal helper that blocks prototype pollution segments (`__proto__`, `constructor`, `prototype`).
 
 ## 📦 Project Scripts
 
-* `npm run check` — runs formatter, linter and import sorting to the requested files
-* `npm run format` — run the formatter on a set of files
-* `npm run lint` — run various checks on a set of files
-* `npm run test` — run unit tests
-* `npm run test:c` — run unit tests with coverage
-* `npm run commit` - run conventional commits check
-* `npm run release:test` — dry run semantic release 
-* `npm run build` — build library
-
+- `npm run check` — runs formatter, linter and import sorting via Biome
+- `npm run format` — runs the Biome formatter
+- `npm run lint` — runs Biome lint checks
+- `npm run typecheck` — runs `tsc --noEmit`
+- `npm run test` — runs unit and contract tests
+- `npm run test:c` — runs tests with coverage report
+- `npm run commit` — runs conventional commits prompt (`git-cz`)
+- `npm run build` — bundles dual ESM/CJS outputs and `.d.mts`/`.d.cts` with `tsdown`
+- `npm run docs` — builds API docs with TypeDoc and VitePress
 
 ## 📦 Dependencies
 
-- [![lodash](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/lodash)](https://lodash.com) Utility functions for working with objects and arrays. 
-- [![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic)](https://github.com/npm/write-file-atomic) Ensures file writes are safe and atomic.
+- [![write-file-atomic](https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/write-file-atomic)](https://github.com/npm/write-file-atomic) Ensures atomic file writes in `FileStorageEngine` (isolated in `@heliomarpm/kvs/node`; never bundled for browsers).
 
+## 📚 Documentation
 
-## 🤝 Contributing
+- 🤝 **[Contributing](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CONTRIBUTING.md)** — Conventional Commits and test suite.
+- 📜 **[Code of Conduct](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CODE_OF_CONDUCT.md)** — Community guidelines.
 
-We welcome contributions! Please read:
+---
 
-- [Code of Conduct](docs/CODE_OF_CONDUCT.md)
-- [Contributing Guide](docs/CONTRIBUTING.md)
+## 🤝 Contributing and Support
 
-Thank you to everyone who has already contributed to the project!
+Contributions are welcome in many forms:
 
-<a href="https://github.com/heliomarpm/keyvalues-storage/graphs/contributors" target="_blank">
-  <img src="https://contrib.nn.ci/api?repo=heliomarpm/keyvalues-storage&no_bot=true" />
-</a>
+- ⭐ Star the repository
+- 🐞 Report bugs
+- 💡 Suggest features or improvements
+- 🧾 Improve documentation
+- 📢 Share the project
 
-###### Made with [contrib.nn](https://contrib.nn.ci/?repo=heliomarpm/keyvalues-storage).
+_Thank you to everyone who has contributed:_
 
+[![Contributors](https://contrib.rocks/image?repo=heliomarpm/keyvalues-storage)](https://github.com/heliomarpm/keyvalues-storage/graphs/contributors)
 
-### ❤️ Support this project
+## 💵 Support the Project
 
-If this project helped you in any way, there are several ways to contribute. \
-Help us maintain and improve this template:
+If `KeyValues Storage` helps you, consider supporting its development:
 
-⭐ Starring the repository \
-🐞 Reporting bugs \
-💡 Suggest features \
-🧾 Improving the documentation \
-📢 Share with others
-
-💵 Supporting via GitHub Sponsors, Ko-fi, Paypal or Liberapay, you decide. 😉
-
-<div class="badges">
-
-  [![PayPal][url-paypal-badge]][url-paypal]
-  [![Ko-fi][url-kofi-badge]][url-kofi]
-  [![Liberapay][url-liberapay-badge]][url-liberapay]
-  [![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
-
-</div>
-
+[![GitHub Sponsors][url-github-sponsors-badge]][url-github-sponsors]
+[![PayPal][url-paypal-badge]][url-paypal]
+[![Ko-fi][url-kofi-badge]][url-kofi]
+[![Liberapay][url-liberapay-badge]][url-liberapay]
 
 ## 📝 License
 
-[MIT © Heliomar P. Marques](LICENSE)  <a href="#top">🔝</a>
+Distributed under the [MIT License](https://github.com/heliomarpm/keyvalues-storage/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+
+Feel free to use, customize, and extend these features in your own development environments.
 
 ----
 <!-- Sponsor badges -->
@@ -286,9 +314,13 @@ Help us maintain and improve this template:
 <!-- other badges -->
 [url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/kvs.svg
 [url-npm]: https://www.npmjs.com/package/@heliomarpm/kvs
-[url-downloads-badge]: https://img.shields.io/npm/dy/@heliomarpm/kvs.svg
+[url-downloads-badge]: https://img.shields.io/npm/dm/@heliomarpm/kvs.svg
 [url-downloads]: http://badge.fury.io/js/@heliomarpm/kvs.svg
 [url-deepscan-badge]: https://deepscan.io/api/teams/19612/projects/25344/branches/791226/badge/grade.svg
 [url-deepscan]: https://deepscan.io/dashboard#view=project&tid=19612&pid=25344&bid=791226
 [url-codefactor-badge]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage/badge
 [url-codefactor]: https://www.codefactor.io/repository/github/heliomarpm/keyvalues-storage
+
+[stack-badge]: https://img.shields.io/github/package-json/dependency-version/heliomarpm/keyvalues-storage/dev/typescript
+[url-license]: https://github.com/heliomarpm/keyvalues-storage/blob/main/LICENSE
+[url-license-badge]: https://img.shields.io/badge/License-MIT-green.svg

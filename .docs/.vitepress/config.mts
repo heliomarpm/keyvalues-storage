@@ -5,13 +5,20 @@ import { defineConfig } from "vitepress";
 export default defineConfig({
 	title: "KeyValues Storage",
 	base: "/keyvalues-storage/",
-	description: "🎲 A simple and robust KeyValues Storage's library",
+	description: "🎲 Multi-engine key-value storage for Node.js and browsers (JSON, IndexedDB, WebStorage, SQLite, Redis)",
 	cleanUrls: true,
 	lastUpdated: true,
 	ignoreDeadLinks: true,
 	themeConfig: {
 		logo: { src: "./logo.png", width: 24, height: 24 },
-		nav: [{ text: "Guide", link: "/app/_media/CONTRIBUTING" }],
+		search: {
+			provider: "local",
+		},
+		nav: [
+			{ text: "API", link: "/app/" },
+			{ text: "Guide", link: "/app/_media/CONTRIBUTING" },
+			{ text: "Coverage", link: "/coverage" },
+		],
 
 		sidebar: [
 			{
@@ -68,7 +75,7 @@ export default defineConfig({
 		],
 		footer: {
 			message: "Released under the MIT License",
-			copyright: "© 2025 <a href='https://navto.me/heliomarpm'>Heliomar P. Marques</a>",
+			copyright: "© 2023 <a href='https://navto.me/heliomarpm'>Heliomar P. Marques</a>",
 		},
 		lastUpdatedText: "Updated Date",
 	},

@@ -39,6 +39,16 @@ describe("JsonFileHelper", () => {
 			expect(helper.getJsonFilePath()).toBe(expectedPath);
 		});
 
+		it("should resolve to current directory when dir is empty string", () => {
+			const helper = new JsonFileHelper({ dir: "", fileName: "custom.json", atomicSave: false, prettify: false, numSpaces: 2 });
+			expect(helper.getJsonFilePath()).toBe(path.join("./", "custom.json"));
+		});
+
+		it("should resolve to default fileName when fileName is empty or whitespace", () => {
+			const helper = new JsonFileHelper({ dir: TEST_DIR, fileName: "   ", atomicSave: false, prettify: false, numSpaces: 2 });
+			expect(helper.getJsonFilePath()).toBe(path.join(TEST_DIR, DEFAULT_FILE_NAME));
+		});
+
 		it("should resolve to custom path when options are provided", () => {
 			const helper = new JsonFileHelper({ dir: TEST_DIR, fileName: "custom.json", atomicSave: false, prettify: false, numSpaces: 2 });
 			const expectedPath = path.join(TEST_DIR, "custom.json");
@@ -139,11 +149,11 @@ describe("JsonFileHelper", () => {
 	describe("Atomic Saving Logic", () => {
 		it("should use writeFileAtomic when atomicSave is true (async)", async () => {
 			const helper = new JsonFileHelper({ dir: TEST_DIR, fileName: "atomic.json", atomicSave: true, prettify: false, numSpaces: 2 });
+			const fsSpy = vi.spyOn(fs.promises, "writeFile");
+
 			await helper.saveKeyValues({ atomic: true });
 
 			expect(mockedWriteFileAtomic).toHaveBeenCalled();
-			// Verificamos que o fs.promises.writeFile não foi chamado
-			const fsSpy = vi.spyOn(fs, "writeFile");
 			expect(fsSpy).not.toHaveBeenCalled();
 		});
 
