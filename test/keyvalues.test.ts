@@ -44,16 +44,25 @@ describe("KeyValues", () => {
 			expect(kvs.getSync("foo")).toBe("bar");
 		});
 
-		it("should set and get a nested value", () => {
+		it("should set and get a deeply nested value", () => {
 			kvs.setSync("a.b.c", 123);
 			expect(kvs.getSync("a.b.c")).toBe(123);
 			expect(kvs.getSync("a.b")).toEqual({ c: 123 });
 		});
-		it("should set and get a array value", () => {
-			const data = [""]
-			kvs.setSync("a.b.c", 123);
-			expect(kvs.getSync("a.b.c")).toBe(123);
-			expect(kvs.getSync("a.b")).toEqual({ c: 123 });
+		it("should set and get an array value", () => {
+			const data = ["a", "b", "c"];
+			kvs.setSync("items", data);
+			expect(kvs.getSync("items")).toEqual(data);
+			expect(kvs.getSync("items[1]")).toBe("b");
+		});
+
+		it("should set and get using array key paths and object indices", () => {
+			kvs.setSync(["color", "code", "hex"], "#003BE6");
+			expect(kvs.getSync(["color", "code", "hex"])).toBe("#003BE6");
+			expect(kvs.getSync("color.code.hex")).toBe("#003BE6");
+
+			kvs.setSync("items", [{ name: "first" }, { name: "second" }]);
+			expect(kvs.getSync("items[0].name")).toBe("first");
 		});
 
 		it("should get all values", () => {
@@ -79,6 +88,20 @@ describe("KeyValues", () => {
 		it("should return false when unsetting a non-existent key", () => {
 			const result = kvs.unsetSync("nonexistent");
 			expect(result).toBe(false);
+		});
+
+		it("should return false and preserve data when unsetting missing or empty keyPath on non-empty store", () => {
+			kvs.setSync({ keep: "value" });
+			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
+			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValuesSync");
+
+			expect(kvs.unsetSync("missing")).toBe(false);
+			expect(kvs.unsetSync("")).toBe(false);
+			expect(kvs.unsetSync([])).toBe(false);
+			expect(saveSpy).not.toHaveBeenCalled();
+			expect(kvs.getSync()).toEqual({ keep: "value" });
+
+			saveSpy.mockRestore();
 		});
 
 		it("should unset all values", () => {
@@ -136,6 +159,36 @@ describe("KeyValues", () => {
 			expect(result).toBe(false);
 		});
 
+		it("should return false and preserve data when unsetting missing or empty keyPath on non-empty store", async () => {
+			await kvs.set({ keep: "value" });
+			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
+			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValues");
+
+			expect(await kvs.unset("missing")).toBe(false);
+			expect(await kvs.unset("")).toBe(false);
+			expect(await kvs.unset([])).toBe(false);
+			expect(saveSpy).not.toHaveBeenCalled();
+			expect(await kvs.get()).toEqual({ keep: "value" });
+
+			saveSpy.mockRestore();
+		});
+
+		it("should serialize concurrent async writes without lost updates", async () => {
+			await Promise.all([kvs.set("a", 1), kvs.set("b", 2), kvs.set("c", 3)]);
+			expect(await kvs.get()).toEqual({ a: 1, b: 2, c: 3 });
+		});
+
+		it("should recover async write queue after a rejected write", async () => {
+			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
+			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValues").mockRejectedValueOnce(new Error("disk error"));
+
+			await expect(kvs.set("fail", true)).rejects.toThrow("disk error");
+			saveSpy.mockRestore();
+
+			await kvs.set("recovered", true);
+			expect(await kvs.get("recovered")).toBe(true);
+		});
+
 		it("should unset all values", async () => {
 			await kvs.set({ a: 1, b: 2 });
 			const result = await kvs.unset();
@@ -174,6 +227,14 @@ describe("KeyValues", () => {
 
 		// Testa o get síncrono
 		expect(() => kvs.getSync()).toThrow();
+	});
+
+	it("should reset file path and helper options when resetOptions() is called", () => {
+		const kvs = new KeyValues({ dir: TEST_DIR, fileName: "custom-config.json" });
+		expect(kvs.file()).toBe(path.join(TEST_DIR, "custom-config.json"));
+
+		kvs.resetOptions();
+		expect(kvs.file()).toBe(path.join("localdb", "keyvalues.json"));
 	});
 
 	it("should throw a generic error when a non-Error is caught during get()", async () => {

@@ -1,9 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { JsonFileHelper } from "../src/core/utils";
 import { KeyValues } from "../src";
+import { JsonFileHelper } from "../src/core/utils";
+
+const TEST_DIR = path.resolve(__dirname, "test-data-complex");
 
 describe("Codium Complex Test", () => {
+	afterEach(async () => {
+		await fs.rm(TEST_DIR, { recursive: true, force: true });
+	});
 	// Tests that the set method sets the value of a nested key
 	it("should set the value of a nested key", async () => {
 		const mockLoadKeyValues = vi.spyOn(JsonFileHelper.prototype, "loadKeyValues");
@@ -42,7 +49,7 @@ describe("Codium Complex Test", () => {
 				hex: "#003BE6",
 			},
 		};
-		const keyValues = new KeyValues({ fileName: "color.json", prettify: true });
+		const keyValues = new KeyValues({ dir: TEST_DIR, fileName: "color.json", prettify: true });
 
 		keyValues.setSync("color", color);
 		expect(keyValues.getSync("color")).toEqual(color);
