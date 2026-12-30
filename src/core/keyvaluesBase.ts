@@ -537,10 +537,8 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	async get<T extends ValueType = Schema>(keyPath?: KeyPath, defaultValue?: T): Promise<T | undefined> {
 		const obj = await this.loadWithDefaults();
 		if (keyPath !== undefined) {
-			if (!hasByPath(obj, keyPath)) {
-				return defaultValue;
-			}
-			return getByPath<T>(obj, keyPath);
+			const value = getByPath<T>(obj, keyPath);
+			return value === undefined ? defaultValue : value;
 		}
 		return obj as T;
 	}
@@ -603,10 +601,8 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 		const obj = this.loadSyncWithDefaults();
 
 		if (keyPath !== undefined) {
-			if (!hasByPath(obj, keyPath)) {
-				return defaultValue;
-			}
-			return getByPath<T>(obj, keyPath);
+			const value = getByPath<T>(obj, keyPath);
+			return value === undefined ? defaultValue : value;
 		}
 
 		return obj as T;
@@ -886,8 +882,9 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	async getOrSet<T extends ValueType>(keyPath: KeyPath, factory: () => T | Promise<T>): Promise<T> {
 		return this.enqueueWrite(async () => {
 			const obj = await this.loadRaw();
-			if (hasByPath(obj, keyPath)) {
-				return getByPath<T>(obj, keyPath) as T;
+			const existing = getByPath<T>(obj, keyPath);
+			if (existing !== undefined) {
+				return existing;
 			}
 
 			const prev = this.hasListeners() ? structuredClone(obj) : undefined;
@@ -919,8 +916,9 @@ export class KeyValuesBase<Schema extends Record<string, ValueType> = Record<str
 	 */
 	getOrSetSync<T extends ValueType>(keyPath: KeyPath, factory: () => T): T {
 		const obj = this.loadRawSync();
-		if (hasByPath(obj, keyPath)) {
-			return getByPath<T>(obj, keyPath) as T;
+		const existing = getByPath<T>(obj, keyPath);
+		if (existing !== undefined) {
+			return existing;
 		}
 
 		const prev = this.hasListeners() ? structuredClone(obj) : undefined;
