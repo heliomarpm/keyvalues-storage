@@ -1,5 +1,6 @@
-import type { KeyPath, Options, RecordType, ValueType } from "./types";
-import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME, getByPath, hasByPath, JsonFileHelper, setByPath, unsetByPath } from "./utils";
+import { FileStorageEngine } from "../engines/node";
+import type { KeyPath, Options, RecordType, StorageEngine, ValueType } from "./types";
+import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME, getByPath, hasByPath, setByPath, unsetByPath } from "./utils";
 
 /** @internal */
 const defaultOptions: Options = {
@@ -76,7 +77,7 @@ export class KeyValues {
 	/**
 	 * @internal
 	 */
-	private jsonHelper: JsonFileHelper;
+	private engine: StorageEngine;
 
 	/**
 	 * @internal
@@ -94,6 +95,28 @@ export class KeyValues {
 			() => undefined
 		);
 		return next;
+	}
+
+	/**
+	 * Returns `loadSync` or throws a descriptive error when the engine is async-only.
+	 * @internal
+	 */
+	private loadSyncOrThrow(): Record<string, ValueType> {
+		if (!this.engine.loadSync) {
+			throw new Error("Current storage engine does not support synchronous operations.");
+		}
+		return this.engine.loadSync();
+	}
+
+	/**
+	 * Invokes `saveSync` or throws a descriptive error when the engine is async-only.
+	 * @internal
+	 */
+	private saveSyncOrThrow(data: Record<string, ValueType>): void {
+		if (!this.engine.saveSync) {
+			throw new Error("Current storage engine does not support synchronous operations.");
+		}
+		this.engine.saveSync(data);
 	}
 
 	/**
@@ -122,7 +145,7 @@ export class KeyValues {
 	constructor(options?: Partial<Options>) {
 		if (options) this.options = { ...this.options, ...options };
 
-		this.jsonHelper = new JsonFileHelper(this.options);
+		this.engine = this.options.engine ?? new FileStorageEngine(this.options);
 	}
 
 	/**
@@ -155,7 +178,7 @@ export class KeyValues {
 	 * @category Auxiliary Methods
 	 */
 	file(): string {
-		return this.jsonHelper.getJsonFilePath();
+		return this.engine.getLocation?.() ?? "";
 	}
 
 	/**
@@ -173,7 +196,7 @@ export class KeyValues {
 	 */
 	resetOptions(): void {
 		this.options = { ...defaultOptions };
-		this.jsonHelper.setOptions(this.options);
+		this.engine.setOptions?.(this.options);
 	}
 
 	/**
@@ -242,15 +265,15 @@ export class KeyValues {
 			if (args.length === 1) {
 				const [value] = args;
 
-				return this.jsonHelper.saveKeyValues(value);
+				return this.engine.save(value as Record<string, ValueType>);
 			}
 
 			const [keyPath, value] = args;
-			const obj = await this.jsonHelper.loadKeyValues<T>();
+			const obj = await this.engine.load();
 
-			setByPath(obj as object, keyPath, value);
+			setByPath(obj, keyPath, value);
 
-			return this.jsonHelper.saveKeyValues(obj);
+			return this.engine.save(obj);
 		});
 	}
 
@@ -316,14 +339,14 @@ export class KeyValues {
 		if (args.length === 1) {
 			const [value] = args;
 
-			this.jsonHelper.saveKeyValuesSync(value);
+			this.saveSyncOrThrow(value as Record<string, ValueType>);
 		} else {
 			const [keyPath, value] = args;
-			const obj = this.jsonHelper.loadKeyValuesSync<T>();
+			const obj = this.loadSyncOrThrow();
 
-			setByPath(obj as object, keyPath, value);
+			setByPath(obj, keyPath, value);
 
-			this.jsonHelper.saveKeyValuesSync(obj);
+			this.saveSyncOrThrow(obj);
 		}
 	}
 
@@ -397,11 +420,11 @@ export class KeyValues {
 
 	async get<T extends ValueType>(keyPath?: KeyPath): Promise<T> {
 		try {
-			const obj = await this.jsonHelper.loadKeyValues<T>();
+			const obj = await this.engine.load();
 			if (keyPath) {
 				return getByPath<T>(obj, keyPath) as T;
 			}
-			return obj;
+			return obj as T;
 		} catch (error) {
 			// Add proper error handling
 			if (error instanceof Error) {
@@ -489,13 +512,13 @@ export class KeyValues {
 	getSync<T extends ValueType>(keyPath: KeyPath): T;
 
 	getSync<T extends ValueType>(keyPath?: KeyPath): T {
-		const obj = this.jsonHelper.loadKeyValuesSync<T>();
+		const obj = this.loadSyncOrThrow();
 
 		if (keyPath) {
 			return getByPath<T>(obj, keyPath) as T;
 		}
 
-		return obj;
+		return obj as T;
 	}
 
 	/**
@@ -541,7 +564,7 @@ export class KeyValues {
 	 * @category Has Methods
 	 */
 	async has(keyPath: KeyPath): Promise<boolean> {
-		const obj = await this.jsonHelper.loadKeyValues();
+		const obj = await this.engine.load();
 		return hasByPath(obj, keyPath);
 	}
 
@@ -588,7 +611,7 @@ export class KeyValues {
 	 * @category Has Methods
 	 */
 	hasSync(keyPath: KeyPath): boolean {
-		const obj = this.jsonHelper.loadKeyValuesSync();
+		const obj = this.loadSyncOrThrow();
 		return hasByPath(obj, keyPath);
 	}
 
@@ -652,14 +675,14 @@ export class KeyValues {
 
 	async unset(keyPath?: KeyPath): Promise<boolean> {
 		return this.enqueueWrite(async () => {
-			const obj = await this.jsonHelper.loadKeyValues();
+			const obj = await this.engine.load();
 
 			if (!hasKeys(obj)) {
 				return false;
 			}
 
 			if (keyPath === undefined) {
-				await this.jsonHelper.saveKeyValues({});
+				await this.engine.save({});
 				return true;
 			}
 
@@ -668,7 +691,7 @@ export class KeyValues {
 			}
 
 			unsetByPath(obj, keyPath);
-			await this.jsonHelper.saveKeyValues(obj);
+			await this.engine.save(obj);
 			return true;
 		});
 	}
@@ -728,14 +751,14 @@ export class KeyValues {
 	unsetSync(keyPath: KeyPath): boolean;
 
 	unsetSync(keyPath?: KeyPath): boolean {
-		const obj = this.jsonHelper.loadKeyValuesSync();
+		const obj = this.loadSyncOrThrow();
 
 		if (!hasKeys(obj)) {
 			return false;
 		}
 
 		if (keyPath === undefined) {
-			this.jsonHelper.saveKeyValuesSync({});
+			this.saveSyncOrThrow({});
 			return true;
 		}
 
@@ -744,7 +767,7 @@ export class KeyValues {
 		}
 
 		unsetByPath(obj, keyPath);
-		this.jsonHelper.saveKeyValuesSync(obj);
+		this.saveSyncOrThrow(obj);
 		return true;
 	}
 }

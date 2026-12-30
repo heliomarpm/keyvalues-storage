@@ -1,3 +1,7 @@
+import type { StorageEngine } from "../engines/types";
+
+export type { StorageEngine };
+
 /**
  * `Options` types contain all the configuration options that can be set in the constructor
  *
@@ -46,6 +50,12 @@ export type Options = {
 	 * @default 2
 	 */
 	numSpaces: number;
+
+	/**
+	 * Optional custom storage engine implementation.
+	 * Defaults to `FileStorageEngine` on Node.js/Desktop runtimes.
+	 */
+	engine?: StorageEngine;
 };
 
 /**

@@ -93,7 +93,7 @@ describe("KeyValues", () => {
 		it("should return false and preserve data when unsetting missing or empty keyPath on non-empty store", () => {
 			kvs.setSync({ keep: "value" });
 			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
-			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValuesSync");
+			const saveSpy = vi.spyOn(kvs["engine"], "saveSync");
 
 			expect(kvs.unsetSync("missing")).toBe(false);
 			expect(kvs.unsetSync("")).toBe(false);
@@ -162,7 +162,7 @@ describe("KeyValues", () => {
 		it("should return false and preserve data when unsetting missing or empty keyPath on non-empty store", async () => {
 			await kvs.set({ keep: "value" });
 			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
-			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValues");
+			const saveSpy = vi.spyOn(kvs["engine"], "save");
 
 			expect(await kvs.unset("missing")).toBe(false);
 			expect(await kvs.unset("")).toBe(false);
@@ -180,7 +180,7 @@ describe("KeyValues", () => {
 
 		it("should recover async write queue after a rejected write", async () => {
 			// biome-ignore lint/complexity/useLiteralKeys: needed for private property access in test
-			const saveSpy = vi.spyOn(kvs["jsonHelper"], "saveKeyValues").mockRejectedValueOnce(new Error("disk error"));
+			const saveSpy = vi.spyOn(kvs["engine"], "save").mockRejectedValueOnce(new Error("disk error"));
 
 			await expect(kvs.set("fail", true)).rejects.toThrow("disk error");
 			saveSpy.mockRestore();
@@ -240,9 +240,48 @@ describe("KeyValues", () => {
 	it("should throw a generic error when a non-Error is caught during get()", async () => {
 		const kvs = new KeyValues({ dir: TEST_DIR });
 		// biome-ignore lint/complexity/useLiteralKeys: needed for dynamic property access in test
-		vi.spyOn(kvs["jsonHelper"], "loadKeyValues").mockRejectedValue("a plain string error");
+		vi.spyOn(kvs["engine"], "load").mockRejectedValue("a plain string error");
 
 		// Verificamos se o bloco `catch` que trata erros genéricos é acionado
 		await expect(kvs.get()).rejects.toThrow("Failed to get value: Unknown error");
+	});
+
+	describe("Custom StorageEngine", () => {
+		it("should delegate async operations to an injected engine", async () => {
+			let store: Record<string, unknown> = {};
+			const kvs = new KeyValues({
+				engine: {
+					async load() {
+						return structuredClone(store) as Record<string, never>;
+					},
+					async save(data) {
+						store = structuredClone(data);
+					},
+				},
+			});
+
+			expect(kvs.file()).toBe("");
+			await kvs.set("theme.mode", "dark");
+			expect(await kvs.get("theme.mode")).toBe("dark");
+			expect(await kvs.has("theme.mode")).toBe(true);
+			expect(await kvs.unset("theme.mode")).toBe(true);
+			expect(await kvs.get()).toEqual({ theme: {} });
+		});
+
+		it("should throw descriptive error on sync methods when engine is async-only", () => {
+			const kvs = new KeyValues({
+				engine: {
+					async load() {
+						return {};
+					},
+					async save() {},
+				},
+			});
+
+			expect(() => kvs.getSync("a")).toThrow("Current storage engine does not support synchronous operations.");
+			expect(() => kvs.setSync("a", 1)).toThrow("Current storage engine does not support synchronous operations.");
+			expect(() => kvs.hasSync("a")).toThrow("Current storage engine does not support synchronous operations.");
+			expect(() => kvs.unsetSync("a")).toThrow("Current storage engine does not support synchronous operations.");
+		});
 	});
 });
