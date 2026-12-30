@@ -2,7 +2,13 @@
 
 > Atualizado em: 2026-12-30
 
-> Não existe pasta de ADRs formais (`docs/adr/`) neste repositório. As entradas abaixo registram decisões observadas no código e no histórico git. Para ADRs completos, utilize `sk-adr`.
+> Índice de ADRs formais em [docs/adr/README.md](../docs/adr/README.md). As entradas `D-01`..`D-07` abaixo preservam decisões históricas observadas no código antes da criação da pasta `docs/adr/`.
+
+## ADRs Formais
+
+| ID | Título | Status | Data | Origem |
+| :--- | :--- | :--- | :--- | :--- |
+| [ADR-001](../docs/adr/ADR-001.md) | Ajustes de contrato público da API para v2.0 | Proposto | 2026-12-30 | [TASKS.md](./TASKS.md) (`T-015`) |
 
 ## Decisões Registradas
 

@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** em desenvolvimento | **Progresso:** 14/15 (93%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 15/15 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -23,10 +23,7 @@
 
 ### Baixa Prioridade
 
-- [ ] **T-015 · P3 · Avaliar ajustes de contrato para v2.0 (`T | undefined`, política de erros e `file()`/`location()`)**
-  - Origem: refactor | Dep.: T-008
-  - Ref: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [types.ts](../src/core/types/types.ts)
-  - DoD: decisão registrada (ou ADR via `sk-adr`) sobre tipar retorno de `get`/`getSync` como `T | undefined`, padronizar tratamento de erro entre sync/async e definir o contrato de `file()`/`location()` para engines sem arquivo.
+(nenhuma)
 
 ## Rascunhos
 
@@ -35,6 +32,10 @@
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
 
 ## Concluídas recentemente
+
+- [x] **T-015 · P3 · Avaliar ajustes de contrato para v2.0 (`T | undefined`, política de erros e `file()`/`location()`)** (2026-12-30)
+  - Arquivos: [ADR-001.md](../docs/adr/ADR-001.md), [README.md](../docs/adr/README.md), [DECISIONS.md](./DECISIONS.md)
+  - Evidência: `ADR-001` registrado com status `Proposto` cobrindo `T | undefined`, propagação uniforme de erros e `location()`/`file()` `@deprecated`.
 
 - [x] **T-014 · P3 · Alinhar JSDoc, `README.md` e documentação VitePress/TypeDoc** (2026-12-30)
   - Arquivos: [README.md](../README.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [CONTEXT.md](./CONTEXT.md)
