@@ -1,6 +1,6 @@
 {
   "name": "@heliomarpm/kvs",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Multi-engine key-value storage for Node.js and browsers (JSON, IndexedDB, WebStorage, SQLite, Redis)",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
