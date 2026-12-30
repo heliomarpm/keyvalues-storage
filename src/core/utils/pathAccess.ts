@@ -162,3 +162,40 @@ export function unsetByPath(target: unknown, keyPath: KeyPath): boolean {
 
 	return delete current[lastSegment];
 }
+
+/**
+ * Checks whether a value is a plain object (excluding arrays and `null`).
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		return false;
+	}
+	const proto = Object.getPrototypeOf(value);
+	return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Recursively merges own properties from `source` into `target` in place.
+ * Plain objects are merged deeply; arrays and primitives replace existing values.
+ * Throws when `source` contains forbidden prototype pollution keys (`__proto__`, `constructor`, `prototype`).
+ */
+export function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
+	for (const key of Object.keys(source)) {
+		if (isForbiddenKey(key)) {
+			throw new Error(`Invalid key path segment: "${key}" is forbidden`);
+		}
+
+		const sourceValue = source[key];
+		const targetValue = Object.hasOwn(target, key) ? target[key] : undefined;
+
+		if (isPlainObject(sourceValue) && isPlainObject(targetValue)) {
+			deepMerge(targetValue, sourceValue);
+		} else if (isPlainObject(sourceValue)) {
+			target[key] = deepMerge({}, sourceValue);
+		} else {
+			target[key] = Array.isArray(sourceValue) ? structuredClone(sourceValue) : sourceValue;
+		}
+	}
+
+	return target;
+}

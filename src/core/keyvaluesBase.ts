@@ -1,6 +1,6 @@
 import type { KeyPath, Options, RecordType, StorageEngine, ValueType } from "./types";
 import { DEFAULT_DIR_NAME, DEFAULT_FILE_NAME } from "./utils/constants";
-import { getByPath, hasByPath, setByPath, unsetByPath } from "./utils/pathAccess";
+import { deepMerge, getByPath, hasByPath, setByPath, unsetByPath } from "./utils/pathAccess";
 
 /** @internal */
 const defaultOptions: Options = {
@@ -463,5 +463,92 @@ export class KeyValuesBase {
 		unsetByPath(obj, keyPath);
 		this.saveSyncOrThrow(obj);
 		return true;
+	}
+
+	/**
+	 * Deeply merges a partial object into the store using a single read and single write
+	 * serialized through the internal write queue.
+	 *
+	 * Plain objects are merged recursively; arrays and primitives replace existing values.
+	 *
+	 * @param partial - Partial key-value object to merge into the current store.
+	 * @returns A promise that resolves when the merged store has been saved.
+	 * @throws {Error} When `partial` contains forbidden keys (`__proto__`, `constructor`, `prototype`).
+	 * @example
+	 * ```ts
+	 * await kvs.merge({ ui: { theme: "dark" }, version: 2 });
+	 * ```
+	 *
+	 * @category Batch Methods
+	 */
+	async merge(partial: Record<string, ValueType>): Promise<void> {
+		return this.enqueueWrite(async () => {
+			const obj = await this.engine.load();
+			deepMerge(obj, partial);
+			return this.engine.save(obj);
+		});
+	}
+
+	/**
+	 * Deeply merges a partial object into the store synchronously using a single read and single write.
+	 *
+	 * @param partial - Partial key-value object to merge into the current store.
+	 * @throws {Error} When the active engine is async-only or `partial` contains forbidden keys.
+	 * @example
+	 * ```ts
+	 * kvs.mergeSync({ ui: { theme: "dark" } });
+	 * ```
+	 *
+	 * @category Batch Methods
+	 */
+	mergeSync(partial: Record<string, ValueType>): void {
+		const obj = this.loadSyncOrThrow();
+		deepMerge(obj, partial);
+		this.saveSyncOrThrow(obj);
+	}
+
+	/**
+	 * Executes multiple mutations against a mutable draft object using a single read and single write
+	 * serialized through the internal write queue.
+	 *
+	 * @param updater - Callback receiving the current root object to mutate in place.
+	 * @returns A promise that resolves when the updated store has been saved.
+	 * @example
+	 * ```ts
+	 * await kvs.batch((draft) => {
+	 * 	draft.count = 1;
+	 * 	draft.theme = "dark";
+	 * });
+	 * ```
+	 *
+	 * @category Batch Methods
+	 */
+	async batch(updater: (draft: Record<string, ValueType>) => void | Promise<void>): Promise<void> {
+		return this.enqueueWrite(async () => {
+			const draft = await this.engine.load();
+			await updater(draft);
+			return this.engine.save(draft);
+		});
+	}
+
+	/**
+	 * Executes multiple mutations against a mutable draft object synchronously using a single read and single write.
+	 *
+	 * @param updater - Synchronous callback receiving the current root object to mutate in place.
+	 * @throws {Error} When the active engine does not support synchronous operations.
+	 * @example
+	 * ```ts
+	 * kvs.batchSync((draft) => {
+	 * 	draft.count = 1;
+	 * 	draft.theme = "dark";
+	 * });
+	 * ```
+	 *
+	 * @category Batch Methods
+	 */
+	batchSync(updater: (draft: Record<string, ValueType>) => void): void {
+		const draft = this.loadSyncOrThrow();
+		updater(draft);
+		this.saveSyncOrThrow(draft);
 	}
 }
