@@ -121,6 +121,22 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 | `setSync<T>(...args): void` | Sets all values or a value at `keyPath` synchronously. |
 | `unset(keyPath?): Promise<boolean>` | Removes a key path (or all keys when omitted) asynchronously. |
 | `unsetSync(keyPath?): boolean` | Removes a key path (or all keys when omitted) synchronously. |
+| `merge(partial): Promise<void>` | Deeply merges a partial object in a single read/write asynchronously. |
+| `mergeSync(partial): void` | Deeply merges a partial object in a single read/write synchronously. |
+| `batch(updater): Promise<void>` | Applies multiple draft mutations in a single read/write asynchronously. |
+| `batchSync(updater): void` | Applies multiple draft mutations in a single read/write synchronously. |
+| `getOrSet<T>(keyPath, factory): Promise<T>` | Returns existing value or computes, saves, and returns it atomically. |
+| `getOrSetSync<T>(keyPath, factory): T` | Synchronous equivalent of `getOrSet`. |
+| `onChange(keyPath?, listener): () => void` | Subscribes to key-path or root changes and returns an unsubscribe function. |
+
+## Advanced Features
+
+- **Typed schemas & defaults:** `new KeyValues<AppConfig>({ defaults })` and `get(keyPath, defaultValue)`.
+- **Batch & merge:** `merge`/`mergeSync` and `batch`/`batchSync` perform a single read and single write.
+- **Atomic get-or-create:** `getOrSet`/`getOrSetSync` invoke the factory only when the key is missing.
+- **Reactive updates:** `onChange(keyPath?, (newValue, oldValue) => ...)` returns an unsubscribe function.
+- **Versioned migrations:** `schemaVersion`, `migrations`, and optional `versionKey` (`"__kvs_version__"`).
+- **Transform hooks:** `beforeSave` and `afterLoad` for encryption, compression, or custom envelopes.
 
 ## Project Scripts
 
@@ -131,6 +147,7 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 - `npm run test` — runs unit and contract tests
 - `npm run test:c` — runs tests with coverage report
 - `npm run build` — bundles dual ESM/CJS outputs and `.d.mts`/`.d.cts` with `tsdown`
+- `npm run verify:pkg` — builds and validates package `exports` with `publint`
 - `npm run docs` — builds API docs with TypeDoc and VitePress
 
 ## Dependencies

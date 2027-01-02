@@ -1,5 +1,5 @@
 import { KeyValuesBase } from "./core/keyvaluesBase";
-import type { Options } from "./core/types";
+import type { Options, ValueType } from "./core/types";
 import { IndexedDBStorageEngine } from "./engines/web";
 
 export * from "./core/types";
@@ -36,7 +36,7 @@ export {
  *
  * @category Core
  */
-export class KeyValues extends KeyValuesBase {
+export class KeyValues<Schema extends Record<string, ValueType> = Record<string, ValueType>> extends KeyValuesBase<Schema> {
 	/**
 	 * Creates a new browser `KeyValues` instance.
 	 *

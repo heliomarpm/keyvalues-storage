@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** em andamento | **Progresso:** 19/22 (86%) | **WIP:** 0/2 | **Atualizado em:** 2027-01-01
+> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 26/26 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
 
 ## Em progresso
 
@@ -43,6 +43,34 @@
 - Avaliar adaptadores futuros para outros backends robustos ou runtimes específicos (PostgreSQL, DynamoDB, Cloudflare KV, Tauri Store, Capacitor Preferences) usando a interface pública `StorageEngine` *(origem: manual)*.
 
 ## Concluídas recentemente
+
+- [x] **T-026 · P2 · Adicionar validação de empacotamento e `exports` no CI com `publint`** (2026-12-30)
+  - Arquivos: [package.json](../package.json), [0.test.yml](../.github/workflows/0.test.yml)
+  - Evidência: script `npm run verify:pkg` adicionado e integrado ao CI; `npx publint` passou com exit `0` (0 erros).
+
+- [x] **T-025 · P2 · Implementar hooks universais de transformação (`beforeSave` e `afterLoad`)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [migrationsAndHooks.test.ts](../test/migrationsAndHooks.test.ts)
+  - Evidência: hooks async/sync testados e erro descritivo em hook async com método `*Sync()`; 136/136 testes passaram.
+
+- [x] **T-024 · P2 · Implementar migrações versionadas de dados (`schemaVersion` e `migrations`)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [migrationsAndHooks.test.ts](../test/migrationsAndHooks.test.ts)
+  - Evidência: migrações ordenadas e persistidas uma única vez por instância em async e sync; 136/136 testes passaram.
+
+- [x] **T-023 · P2 · Implementar assinatura reativa de mudanças (`onChange` com unsubscribe)** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [getOrSetAndWatch.test.ts](../test/getOrSetAndWatch.test.ts)
+  - Evidência: `onChange` por `keyPath` e raiz, emissão apenas em mudanças reais e cleanup via unsubscribe; 132/132 testes passaram.
+
+- [x] **T-022 · P1 · Implementar `getOrSet` e `getOrSetSync` com execução atômica na `writeQueue`** (2026-12-30)
+  - Arquivos: [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [getOrSetAndWatch.test.ts](../test/getOrSetAndWatch.test.ts)
+  - Evidência: factory executada 1x mesmo sob `Promise.all` concorrente; 132/132 testes passaram.
+
+- [x] **T-021 · P1 · Adicionar tipagem por schema genérico (`KeyValues<Schema>`), `defaults` e `get(keyPath, defaultValue)`** (2026-12-30)
+  - Arquivos: [types.ts](../src/core/types/types.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [keyvalues.ts](../src/core/keyvalues.ts), [browser.ts](../src/browser.ts), [defaultsAndTypes.test.ts](../test/defaultsAndTypes.test.ts)
+  - Evidência: commit `b7098c9`, 129/129 testes (incluindo `expectTypeOf`).
+
+- [x] **T-020 · P1 · Implementar operações em lote (`batch`/`batchSync` e `merge`/`mergeSync`)** (2026-12-30)
+  - Arquivos: [pathAccess.ts](../src/core/utils/pathAccess.ts), [keyvaluesBase.ts](../src/core/keyvaluesBase.ts), [batchAndMerge.test.ts](../test/batchAndMerge.test.ts)
+  - Evidência: commit `d908d9a`, 126/126 testes (1 load + 1 save verificados via spy).
 
 - [x] **T-019 · P3 · Escrever guia de migração v1 -> v2 e reavaliar remoção de `file()` na v3.0** (2026-12-30)
   - Arquivos: [README.md](../README.md)
