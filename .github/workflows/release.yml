@@ -1,0 +1,56 @@
+name: "Release & Publish"
+
+on:
+  push:
+    branches:
+      - main
+      - "release-*"
+    paths-ignore:
+      - "CHANGELOG.md"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Modo Dry-Run (simula sem publicar)"
+        required: false
+        type: boolean
+        default: false
+      strict-conventional-commits:
+        description: "Validar Conventional Commits rigorosamente"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  release:
+    name: "🚀 Release & Changelog"
+    uses: heliomarpm/gh-workflows/.github/workflows/cd-release.yml@main
+    with:
+      project-path: "."
+      strict-conventional-commits: ${{ inputs.strict-conventional-commits != false }}
+      prerelease-incremental: true
+      dry-run: ${{ inputs.dry-run == true }}
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: "📦 Publish Multi-Registry"
+    needs: release
+    if: needs.release.outputs.has-changes == 'true'
+    uses: heliomarpm/gh-workflows/.github/workflows/cd-publish.yml@main
+    with:
+      registries: "npm, github"
+      project-path: "."
+      node-version: ">=22.x"
+      build-command: 'git fetch origin "$GITHUB_REF_NAME" && git reset --hard "origin/$GITHUB_REF_NAME" && npm ci --ignore-scripts && npm run build'
+      auth-mode: auto
+      npm-access: public
+      npm-provenance: true
+      dry-run: ${{ inputs.dry-run == true }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

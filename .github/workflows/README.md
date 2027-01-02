@@ -1,66 +1,56 @@
 # 📦 GitHub Actions Workflows
 
-Este diretório contém os workflows utilizados para automatizar testes, deploy de documentação e releases via `semantic-release` no repositório.
+Este diretório utiliza os workflows reutilizáveis de [`heliomarpm/gh-workflows`](https://github.com/heliomarpm/gh-workflows) (`@main`) para padronizar CI, promoção automática de branches, deploy de documentação, releases, publicação multi-registry e rollback, mantendo o workflow [`codeql.yml`](./codeql.yml) para análise estática de segurança.
 
 ---
 
 ## 📈 Fluxo de CI/CD
 
 ```mermaid
-graph TD
-  A[Commit na branch develop] --> B[Test Workflow]
-  B -->|Sucesso| C[Create PR para main]
-  C --> D[Merge PR na main]
-  D --> E[Test Workflow na main]
-  E -->|Sucesso| F[Deploy Docs]
-  E -->|Sucesso| G[Release]
+flowchart TD
+  A["Push/PR (feature, fix, hotfix, develop, release-*)"] --> B["ci-pr.yml → ci-tests.yml"]
+  B -->|"Sucesso (push != main)"| C["ci-pr.yml → cd-pull-request.yml"]
+  C --> D["Merge PR na main"]
+  D --> E["ci-pr.yml → ci-tests.yml"]
+  D --> F["docs.yml → cd-docs.yml (GitHub Pages OIDC)"]
+  D --> G["release.yml → cd-release.yml"]
+  G -->|"has-changes == true"| H["release.yml → cd-publish.yml (npm + GitHub Packages)"]
 ```
 
-### 🔸 Develop → Main (via Pull Request)
+### 🔸 Branch → Main (via Pull Request)
 
-1. **Commit na branch `develop`**
-   - 📦 Aciona o workflow [`test.yml`](./0.test.yml) para rodar os testes automatizados.
-   - 📦 Se os testes passarem, aciona o workflow [`create-pr.yml`](./0.create-pr.yml) que cria uma Pull Request da `develop` para a `main`.
+1. **Push em branch de trabalho (`feature/**`, `feat/**`, `fix/**`, `hotfix/**`, `develop`, `release-*`)**
+   - Executa [`ci-pr.yml`](./ci-pr.yml), que chama `ci-tests.yml` (Biome check, `tsc --noEmit`, `vitest` com cobertura mínima de 80% em modo `block`, build `tsdown` e validação estrita de Conventional Commits).
+   - Se o CI passar e o evento for `push` (ou `workflow_dispatch`) fora de `main`, encadeia `cd-pull-request.yml` para criar ou atualizar a PR automaticamente.
 
-2. **Merge da Pull Request na `main`**
-   - 📦 Aciona novamente o workflow [`test.yml`](./0.test.yml) na `main`.
-   - 📦 Se os testes passarem:
-     - Executa o workflow [`deploy-docs.yml`](./2.deploy-docs.yml) para publicar a documentação.
-     - Executa o workflow [`release.yml`](./3.release.yml) para gerar uma nova release usando o `semantic-release`.
-     - Executa o workflow [`publish.npm.yml`](./4.publish.npm.yml) para publicar o pacote no `npm`.
+2. **Merge na `main` (ou `release-*` para release)**
+   - [`ci-pr.yml`](./ci-pr.yml) valida novamente a qualidade na `main`.
+   - [`docs.yml`](./docs.yml) executa `npm run docs:ci` (TypeDoc + VitePress + testes/badge de cobertura) e publica `.docs/.vitepress/dist` no GitHub Pages via OIDC.
+   - [`release.yml`](./release.yml) executa `cd-release.yml` (versionamento SemVer, tags, GitHub Release e `CHANGELOG.md`). Se houver mudanças (`has-changes == 'true'`), encadeia `cd-publish.yml` para publicar em `npm` e `GitHub Packages`.
 
 ---
 
 ## 📄 Workflows Disponíveis
 
-| Workflow           | Descrição                                                                                    | Trigger                               |
-|:-------------------|:---------------------------------------------------------------------------------------------|:--------------------------------------|
-| `0.test.yml`       | Executa testes automatizados no projeto.                                                     | `push` para `develop` e `main`        |
-| `1.create-pr.yml`  | Cria uma Pull Request automaticamente da `develop` para a `main` após sucesso nos testes.    | `workflow_run` do `test.yml`          |
-| `2.deploy-docs.yml`| Publica a documentação do projeto após merge na `main`.                                      | `workflow_run` do `test.yml` na `main`|
-| `3.release.yml`    | Gera automaticamente uma nova release usando `semantic-release` após merge na `main`.        | `workflow_run` do `test.yml` na `main`|
-| `4.publish.npm.yml`| Publica o pacote no `npm` apos merge na `main`.                                              | `workflow_run` do `test.yml` na `main`|
-
----
-
-## 📦 Configuração do `semantic-release`
-
-- Definida via arquivo [`.releaserc.json`](../../.releaserc.json)
-- Gera release somente na branch `main`.
-- Utiliza convenção de commits para determinar o tipo de versão (`major`, `minor`, `patch`).
+| Workflow | Reusable Workflow | Descrição | Trigger |
+| :--- | :--- | :--- | :--- |
+| [`ci-pr.yml`](./ci-pr.yml) | `ci-tests.yml` + `cd-pull-request.yml` | Lint, typecheck, testes com cobertura (`block` 80%), build, validação de commits e Auto PR. | `push`, `pull_request`, `workflow_dispatch` |
+| [`docs.yml`](./docs.yml) | `cd-docs.yml` | Build TypeDoc + VitePress + cobertura (`npm run docs:ci`) e deploy via OIDC no GitHub Pages. | `push` em `main`, `workflow_dispatch` |
+| [`release.yml`](./release.yml) | `cd-release.yml` + `cd-publish.yml` | Geração nativa de release/changelog e publicação multi-registry (`npm`, `github`). | `push` em `main`/`release-*`, `workflow_dispatch` |
+| [`rollback.yml`](./rollback.yml) | `cd-rollback.yml` | Rollback controlado (`revert`, `redeploy` ou `delete-tag`). | `workflow_dispatch` |
+| [`codeql.yml`](./codeql.yml) | — | Análise estática de segurança CodeQL (`javascript-typescript`). | `push`/`pull_request` em `main`/`master`, `workflow_dispatch` |
 
 ---
 
 ## 📌 Observações
 
-- A branch `main` está protegida e aceita apenas Pull Requests.
-- Todos os workflows de deploy e release são acionados somente após sucesso nos testes.
-- O workflow `release.yml` só executa publicação se for executado na `main` com commits válidos para release.
+- **Permissões no GitHub**: em *Settings → Actions → General → Workflow permissions*, habilite **Read and write permissions** e **Allow GitHub Actions to create and approve pull requests**.
+- **GitHub Pages**: em *Settings → Pages → Source*, selecione **GitHub Actions** (o deploy usa `actions/deploy-pages@v4` via OIDC em vez da branch `gh-pages`).
+- **Versão dos workflows**: as chamadas usam `@main` enquanto `heliomarpm/gh-workflows` ainda não possui tag major `@v1`; recomenda-se fixar em `@v1` (ou SHA completo) após a publicação.
 
 ---
 
 ## 📝 Referências
 
-- [semantic-release](https://semantic-release.gitbook.io/)
+- [heliomarpm/gh-workflows](https://github.com/heliomarpm/gh-workflows)
 - [GitHub Actions](https://docs.github.com/en/actions)
-

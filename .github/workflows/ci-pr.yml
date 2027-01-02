@@ -1,0 +1,63 @@
+name: "CI & Auto PR"
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "feat/**"
+      - "fix/**"
+      - "hotfix/**"
+      - "release-*"
+    paths-ignore:
+      - "CHANGELOG.md"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: "Estratégia de PR (trunk | develop | gitflow)"
+        required: false
+        type: choice
+        options:
+          - develop
+          - trunk
+          - gitflow
+        default: develop
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  ci:
+    name: "🧪 CI & Quality Gate"
+    uses: heliomarpm/gh-workflows/.github/workflows/ci-tests.yml@main
+    with:
+      runtime-version: ">=22.x"
+      lint-command: "npx biome check --files-ignore-unknown=true"
+      typecheck-command: "npm run typecheck"
+      test-command: "npm run test:c"
+      coverage-min: 80
+      coverage-mode: block
+      strict-conventional-commits: true
+
+  promote:
+    name: "🔀 Auto PR"
+    needs: ci
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name != 'main'
+    uses: heliomarpm/gh-workflows/.github/workflows/cd-pull-request.yml@main
+    with:
+      strategy: ${{ inputs.strategy || 'develop' }}
+      main-branch: main
+      develop-branch: develop
+      coverage-line: ${{ needs.ci.outputs.coverage-line }}
+      coverage-status: ${{ needs.ci.outputs.coverage-status }}
+      quality-summary: ${{ needs.ci.outputs.quality-summary }}
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
