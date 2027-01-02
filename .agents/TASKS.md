@@ -1,7 +1,7 @@
 # Tarefas do Projeto
 
 > **Meta:** refatoração estrutural, correção de bugs, migração de empacotamento para `tsdown` e arquitetura multi-engine (Desktop/Node, Browser/IndexedDB e backends robustos)\
-> **Organização:** Prioridade simples | **Status:** concluído | **Progresso:** 19/19 (100%) | **WIP:** 0/2 | **Atualizado em:** 2026-12-30
+> **Organização:** Prioridade simples | **Status:** em andamento | **Progresso:** 19/22 (86%) | **WIP:** 0/2 | **Atualizado em:** 2027-01-01
 
 ## Em progresso
 
@@ -19,11 +19,22 @@
 
 ### Média Prioridade
 
-(nenhuma)
+- [ ] **T-020 · P2 · Validar workflows GitHub Actions com `actionlint`**
+  - Origem: `devops` | Dependências: nenhuma
+  - Arquivos: [ci-pr.yml](../.github/workflows/ci-pr.yml), [release.yml](../.github/workflows/release.yml), [docs.yml](../.github/workflows/docs.yml), [rollback.yml](../.github/workflows/rollback.yml)
+  - Critério de aceite: `actionlint` instalado/integrado executando sem erros em todos os arquivos `.github/workflows/*.yml`.
+
+- [ ] **T-022 · P2 · Confirmar GitHub Pages (Source: GitHub Actions / OIDC) e permissões de Actions no repositório**
+  - Origem: `devops` | Dependências: nenhuma
+  - Arquivos: [docs.yml](../.github/workflows/docs.yml), [ci-pr.yml](../.github/workflows/ci-pr.yml), [OPERATIONS.md](./OPERATIONS.md)
+  - Critério de aceite: *Settings → Pages → Source* configurado como **GitHub Actions** (OIDC), *Settings → Actions → General* com **Read and write permissions** e **Allow GitHub Actions to create and approve pull requests**, e primeira execução de `docs.yml` e `ci-pr.yml` concluída com sucesso.
 
 ### Baixa Prioridade
 
-(nenhuma)
+- [ ] **T-021 · P3 · Fixar workflows reutilizáveis de `heliomarpm/gh-workflows` em `@v1` (ou SHA completo) após release da major**
+  - Origem: `devops` | Dependências: publicação da tag `v1` em `heliomarpm/gh-workflows` (mantido em `@main` por decisão do usuário)
+  - Arquivos: [ci-pr.yml](../.github/workflows/ci-pr.yml), [release.yml](../.github/workflows/release.yml), [docs.yml](../.github/workflows/docs.yml), [rollback.yml](../.github/workflows/rollback.yml)
+  - Critério de aceite: todas as referências `uses: heliomarpm/gh-workflows/...` migradas de `@main` para `@v1` (ou SHA completo) com execução verde no GitHub Actions.
 
 ## Rascunhos
 

@@ -239,8 +239,8 @@ const redis = new KeyValues({ engine: new RedisStorageEngine({ client: redisClie
 
 ## 📚 Documentação
 
-- 🤝 **[Contributing](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CONTRIBUTING.md)** — Conventional Commits e suíte de testes.
-- 📜 **[Code of Conduct](https://github.com/heliomarpm/keyvalues-storage/blob/main/docs/CODE_OF_CONDUCT.md)** — Diretrizes da comunidade.
+- 🤝 **[Contribuindo](./docs/CONTRIBUTING.md)** — Conventional Commits e suíte de testes.
+- 📜 **[Código de Conduta](./docs/CODE_OF_CONDUCT.md)** — Diretrizes da comunidade.
 
 ---
 
@@ -269,9 +269,9 @@ Se o `KeyValues Storage` ajudou você, considere apoiar o desenvolvimento:
 
 ## 📝 Licença
 
-Distribuído sob a [Licença MIT](https://github.com/heliomarpm/keyvalues-storage/blob/main/LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
+Distribuído sob a [Licença MIT](LICENSE) © [Heliomar P. Marques](https://github.com/heliomarpm). [🔝](#top)
 
-----
+---
 <!-- Sponsor badges -->
 [url-paypal-badge]: https://img.shields.io/badge/donate%20on-paypal-1C1E26?style=for-the-badge&labelColor=1C1E26&color=0475fe
 [url-paypal]: https://bit.ly/paypal-sponsor-heliomarpm
@@ -285,14 +285,14 @@ Distribuído sob a [Licença MIT](https://github.com/heliomarpm/keyvalues-storag
 <!-- GitHub Actions badges -->
 [url-codeql-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/codeql.yml/badge.svg
 [url-codeql]: https://github.com/heliomarpm/keyvalues-storage/security/code-scanning
-[url-test-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/0.test.yml/badge.svg
-[url-test]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/0.test.yml
+[url-test-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/ci-pr.yml/badge.svg
+[url-test]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/ci-pr.yml
 [url-coverage-badge]: https://img.shields.io/endpoint?url=https://heliomarpm.github.io/keyvalues-storage/coverage/coverage-badge.json
 [url-coverage-report]: https://heliomarpm.github.io/keyvalues-storage/coverage
-[url-release-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/3.release.yml/badge.svg
-[url-release]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/3.release.yml
-[url-publish-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/4.publish-npm.yml/badge.svg
-[url-publish]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/4.publish-npm.yml
+[url-release-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/release.yml/badge.svg
+[url-release]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/release.yml
+[url-publish-badge]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/release.yml/badge.svg
+[url-publish]: https://github.com/heliomarpm/keyvalues-storage/actions/workflows/release.yml
 
 <!-- other badges -->
 [url-npm-badge]: https://img.shields.io/npm/v/@heliomarpm/kvs.svg

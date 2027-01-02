@@ -7,23 +7,24 @@
 - Não há `.env.example` no repositório; apenas variáveis/segredos de CI (somente nomes):
   - `GITHUB_TOKEN`: autenticação de PRs, releases, GitHub Pages e publicação no GitHub Packages.
   - `NPM_TOKEN`: publicação do pacote no registro oficial do npm (`https://registry.npmjs.org`).
-  - `NODE_VERSION`: padronizada em `>=22` ([package.json](../package.json) `engines`, [3.release.yml](../.github/workflows/3.release.yml), [4.publish-npm.yml](../.github/workflows/4.publish-npm.yml); `22.x` em [0.test.yml](../.github/workflows/0.test.yml) e [2.deploy-docs.yml](../.github/workflows/2.deploy-docs.yml)).
+  - `NODE_VERSION`: padronizada em `>=22` ([package.json](../package.json) `engines`, workflows em `.github/workflows/`).
 
 ## Pipelines de CI/CD
 
+Os fluxos de CI/CD consomem os workflows reutilizáveis de [`heliomarpm/gh-workflows`](https://github.com/heliomarpm/gh-workflows) (`@main`):
+
 | Workflow | Gatilho | Responsabilidade |
 | :--- | :--- | :--- |
-| [0.test.yml](../.github/workflows/0.test.yml) | Push e PR em `main` e `develop` | Instala dependências (`npm ci`), roda Vitest com cobertura; na `main`, gera `coverage-badge.json` e sobe artefato `coverage-report`. |
-| [1.create-pr.yml](../.github/workflows/1.create-pr.yml) | `workflow_run` de `Test` em `develop` (ou manual) | Gera resumo de cobertura e cria ou atualiza PR `develop` → `main` com labels `auto-generated` e `pending-review`. |
-| [2.deploy-docs.yml](../.github/workflows/2.deploy-docs.yml) | `workflow_run` de `Test` em `main` | Roda `npm run docs` (TypeDoc + VitePress), executa testes com cobertura, gera badge JSON e publica `.docs/.vitepress/dist` no GitHub Pages (`peaceiris/actions-gh-pages@v4`). |
-| [3.release.yml](../.github/workflows/3.release.yml) | `workflow_run` de `Test` em `main` (ou manual) | Chama workflow reutilizável `heliomarpm/reusable-workflows/.github/workflows/cd-semantic-release.yml@main` para versionamento e changelog. |
-| [4.publish-npm.yml](../.github/workflows/4.publish-npm.yml) | `release: published` (ou manual) | Verifica se houve mudança em `src` entre tags; se houver, compila (`npm run build`) e publica no npm (`--provenance --access public`) e no GitHub Packages. |
+| [ci-pr.yml](../.github/workflows/ci-pr.yml) | Push (`main`, `develop`, `feature/**`, `feat/**`, `fix/**`, `hotfix/**`, `release-*`), PR (`main`, `develop`) ou manual | Chama `ci-tests.yml` (Biome check, `typecheck`, `test:c` com cobertura mínima 80% em modo `block`, `build` e Conventional Commits) e encadeia `cd-pull-request.yml` em pushes/dispatch fora de `main`. |
+| [docs.yml](../.github/workflows/docs.yml) | Push em `main` ou manual | Chama `cd-docs.yml` executando `npm run docs:ci` (TypeDoc + VitePress + relatório/badge de cobertura + `logo.png`) e publica `.docs/.vitepress/dist` no GitHub Pages via OIDC. |
+| [release.yml](../.github/workflows/release.yml) | Push em `main`/`release-*` ou manual | Chama `cd-release.yml` (SemVer nativo, tags, GitHub Release e `CHANGELOG.md`) e, quando `has-changes == 'true'`, encadeia `cd-publish.yml` para publicar em `npm` e `GitHub Packages` (`auth-mode: auto`, `--provenance` no npm). |
+| [rollback.yml](../.github/workflows/rollback.yml) | Manual (`workflow_dispatch`) | Chama `cd-rollback.yml` para rollback controlado (`revert`, `redeploy` ou `delete-tag`). |
 | [codeql.yml](../.github/workflows/codeql.yml) | Push/PR em `main`/`master` (ou manual) | Análise estática de segurança CodeQL para `javascript-typescript` (`build-mode: none`). |
 
 ## Processo de Deploy e Publicação
-- Build de produção: `npm run build` executa `tsc -p tsconfig.prod.json`, gerando `dist/` (única pasta empacotada via campo `files` em [package.json](../package.json)).
-- Publicação: automatizada via `4.publish-npm.yml` apenas quando há alterações em `src/` desde a tag anterior.
-- Documentação: gerada via TypeDoc + VitePress e publicada no GitHub Pages.
+- Build de produção: `npm run build` executa `tsdown`, gerando `dist/` (única pasta empacotada via campo `files` em [package.json](../package.json)).
+- Publicação: encadeada em `release.yml` (`cd-release.yml` → `cd-publish.yml`) para `npm` (`--provenance` com `auth-mode: auto`) e `GitHub Packages`, sincronizando o commit atualizado pela etapa de release antes de instalar dependências e compilar.
+- Documentação: gerada via `npm run docs:ci` (TypeDoc + VitePress + cobertura/badge + `logo.png`) e publicada no GitHub Pages via OIDC (`actions/deploy-pages@v4`).
 
 ## Observabilidade e Monitoramento
 - Qualidade e segurança estática: CodeQL (GitHub Actions), badges de cobertura, DeepScan e CodeFactor referenciados no [README.md](../README.md).
