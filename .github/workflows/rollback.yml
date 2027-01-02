@@ -1,0 +1,46 @@
+name: "Rollback"
+
+on:
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: "Estratégia de rollback (revert, redeploy, delete-tag)"
+        required: false
+        type: choice
+        options:
+          - revert
+          - redeploy
+          - delete-tag
+        default: revert
+      target-version:
+        description: "Versão/tag alvo ou commit a reverter (vazio = fallback automático)"
+        required: false
+        type: string
+        default: ""
+      allow-destructive:
+        description: "Confirmar operação destrutiva (obrigatório para delete-tag)"
+        required: false
+        type: boolean
+        default: false
+      dry-run:
+        description: "Simular ações sem aplicar alterações"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  rollback:
+    name: "⏪ Rollback Engine"
+    uses: heliomarpm/gh-workflows/.github/workflows/cd-rollback.yml@main
+    with:
+      strategy: ${{ inputs.strategy || 'revert' }}
+      target-version: ${{ inputs.target-version || '' }}
+      allow-destructive: ${{ inputs.allow-destructive == true }}
+      dry-run: ${{ inputs.dry-run == true }}
+      project-path: "."
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
