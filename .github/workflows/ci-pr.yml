@@ -13,10 +13,10 @@ on:
     paths-ignore:
       - "CHANGELOG.md"
 
-  pull_request:
-    branches:
-      - main
-      - develop
+  # pull_request:
+  #   branches:
+  #     - main
+  #     - develop
 
   workflow_dispatch:
     inputs:
@@ -37,6 +37,7 @@ permissions:
 jobs:
   ci:
     name: "🧪 CI & Quality Gate"
+    # Troque @main por @v1 assim que criar/atualizar a tag flutuante v1 no gh-workflows
     uses: heliomarpm/gh-workflows/.github/workflows/ci-tests.yml@main
     with:
       runtime-version: ">=22.x"
@@ -50,7 +51,8 @@ jobs:
   promote:
     name: "🔀 Auto PR"
     needs: ci
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name != 'main'
+    # if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name != 'main'
+    if: github.ref_name != 'main'
     uses: heliomarpm/gh-workflows/.github/workflows/cd-pull-request.yml@main
     with:
       strategy: ${{ inputs.strategy || 'develop' }}
