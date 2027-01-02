@@ -35,7 +35,7 @@ jobs:
       prerelease-incremental: true
       dry-run: ${{ inputs.dry-run == true }}
     secrets:
-      GH_TOKEN: ${{ secrets.GITHUB_PAT_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
 
   publish:
     name: "📦 Publish Multi-Registry"
@@ -53,4 +53,4 @@ jobs:
       dry-run: ${{ inputs.dry-run == true }}
     secrets:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-      GH_TOKEN:  ${{ secrets.GITHUB_PAT_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_TOKEN:  ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
